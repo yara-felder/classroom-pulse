@@ -188,8 +188,8 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
       const t = skill.trials[i];
       if (t) return CHOICE_LABEL[t];
     }
-    return skill.lastPrompt || null;
-  }, [skill.trials, skill.lastPrompt]);
+    return null;
+  }, [skill.trials]);
 
   const handleTrialSelect = (idx, level) => {
     logTrial(studentId, skill.id, idx, level);

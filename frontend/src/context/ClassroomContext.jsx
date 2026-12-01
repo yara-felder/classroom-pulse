@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { toast } from "sonner";
 import { DEFAULT_DIGEST_SETTINGS, lastScheduledAt } from "@/lib/digestSchedule";
 import { DEFAULT_POINT_SETTINGS, cycleBounds, logCalendarDate, schoolCalendarDate } from "@/lib/pointCycle";
+import { rollTrials } from "@/lib/trialDay";
 import { buildDigestSnapshot } from "@/lib/digest";
 import { buildOriginalDraft, mergeDraft, compileDigestHtml, isDraftEdited, DEFAULT_FOOTER } from "@/lib/digestDraft";
 import { FERPA_NOTICE } from "@/lib/ferpa";
@@ -91,7 +92,20 @@ const buildInitialSkillsByStudent = (students) => {
   return map;
 };
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const todayIso = () => schoolCalendarDate(new Date());
+
+const rollSkillMap = (byStudent, today = todayIso()) => {
+  let changed = false;
+  const next = {};
+  Object.entries(byStudent || {}).forEach(([studentId, list]) => {
+    next[studentId] = (list || []).map((record) => {
+      const rolled = rollTrials(record, today);
+      if (rolled !== record) changed = true;
+      return rolled;
+    });
+  });
+  return changed ? next : byStudent;
+};
 
 const seededRand = (seed) => {
   const x = Math.sin(seed) * 10000;
@@ -109,7 +123,8 @@ const build30DayHistory = (baseline, currentLevel, seedKey) => {
     const trend = baseline + (currentLevel - baseline) * t;
     const noise = (seededRand(seedKey + i) - 0.5) * 10;
     const pct = Math.max(0, Math.min(100, Math.round(trend + noise)));
-    history.push({ date: d.toISOString().slice(0, 10), percent: pct });
+    const date = schoolCalendarDate(d);
+    if (date) history.push({ date, percent: pct });
   }
   return history;
 };
@@ -255,8 +270,8 @@ export const ClassroomProvider = ({ children }) => {
     setStudents(seedDemoStudents());
     setLogs(readLS(LOGS_KEY, []).map((l) => ({ ...l, includeInDigest: l.includeInDigest ?? !!l.notifyParent })));
     setClassSection(CLASS_SECTIONS[0].id);
-    setSkillsByStudent(buildInitialSkillsByStudent(INITIAL_STUDENTS));
-    setIepGoalsByStudent(buildInitialIepGoals(INITIAL_STUDENTS));
+    setSkillsByStudent(rollSkillMap(buildInitialSkillsByStudent(INITIAL_STUDENTS)));
+    setIepGoalsByStudent(rollSkillMap(buildInitialIepGoals(INITIAL_STUDENTS)));
     setCustomSkills([]);
     setPrivacySettings({ ...DEFAULT_PRIVACY_SETTINGS, ...readLS(PRIVACY_KEY, {}) });
     setChecklist(checklistKey ? { ...EMPTY_CHECKLIST, ...readLS(checklistKey, EMPTY_CHECKLIST) } : EMPTY_CHECKLIST);
@@ -296,9 +311,11 @@ export const ClassroomProvider = ({ children }) => {
         justAdded.forEach((student) => {
           if (skillsRef.current[student.id]) mergedSkills[student.id] = skillsRef.current[student.id];
         });
-        skillsRef.current = mergedSkills;
-        setSkillsByStudent(mergedSkills);
-        setIepGoalsByStudent(data.iepGoalsByStudent);
+        const rolledSkills = rollSkillMap(mergedSkills);
+        const rolledGoals = rollSkillMap(data.iepGoalsByStudent);
+        skillsRef.current = rolledSkills;
+        setSkillsByStudent(rolledSkills);
+        setIepGoalsByStudent(rolledGoals);
         setDigestSends(data.digestSends);
         const s = data.settings;
         if (s) {
@@ -342,6 +359,21 @@ export const ClassroomProvider = ({ children }) => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, authUser?.id, authUser?.isDemo]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      const today = todayIso();
+      setSkillsByStudent((prev) => {
+        const next = rollSkillMap(prev, today);
+        if (next !== prev) skillsRef.current = next;
+        return next;
+      });
+      setIepGoalsByStudent((prev) => rollSkillMap(prev, today));
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
 
   useEffect(() => {
     if (persistLive || !hydrated) return;
