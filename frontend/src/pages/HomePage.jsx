@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Layers, Plus, Search, Sparkles, AlertTriangle, Users, TrendingUp } from "lucide-react";
+import { ArrowDownAZ, Layers, Plus, Search, Sparkles, AlertTriangle, Users, TrendingUp } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { StudentCard } from "@/components/StudentCard";
 import { EmptyPeriodState } from "@/components/EmptyPeriodState";
@@ -15,10 +15,10 @@ import { AdminDashboard } from "@/components/AdminDashboard";
 import { ManagePeriodsDialog } from "@/components/dialogs/ManagePeriodsDialog";
 
 const FILTERS = [
-  { id: "all", label: "All Students" },
-  { id: "positive", label: "Positive Streak" },
-  { id: "support", label: "Needs Check-In" },
-  { id: "az", label: "A → Z" },
+  { id: "all", label: "All Students", icon: Users },
+  { id: "positive", label: "Positive Streak", icon: Sparkles },
+  { id: "support", label: "Needs Check-In", icon: AlertTriangle },
+  { id: "az", label: "A → Z", icon: ArrowDownAZ },
 ];
 
 const TONES = {
@@ -189,20 +189,24 @@ export default function HomePage() {
             />
           </div>
           <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {FILTERS.map((f) => (
+            {FILTERS.map((f) => {
+              const FilterIcon = f.icon;
+              return (
               <button
                 key={f.id}
                 data-testid={`filter-${f.id}`}
                 onClick={() => setFilter(f.id)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                   filter === f.id
                     ? "bg-slate-900 text-white border-slate-900 shadow-sm"
                     : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
                 }`}
               >
+                <FilterIcon className="w-3.5 h-3.5" />
                 {f.label}
               </button>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

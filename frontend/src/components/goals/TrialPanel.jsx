@@ -9,7 +9,7 @@ import {
   CartesianGrid,
   ReferenceLine,
 } from "recharts";
-import { LineChart as LineChartIcon, Pencil } from "lucide-react";
+import { Check, Hand, LineChart as LineChartIcon, Minus, Pencil } from "lucide-react";
 import { format } from "date-fns";
 import { MasteryCriteria } from "@/components/goals/MasteryCriteria";
 import { DEFAULT_MASTERY } from "@/components/goals/mastery";
@@ -17,9 +17,9 @@ import { useClassroom } from "@/context/ClassroomContext";
 import { toast } from "sonner";
 
 const CHOICES = [
-  { id: "independent", short: "Ind", tone: "emerald" },
-  { id: "prompted", short: "Pmt", tone: "amber" },
-  { id: "refused", short: "N/A", tone: "rose" },
+  { id: "independent", short: "Ind", tone: "emerald", icon: Check },
+  { id: "prompted", short: "Pmt", tone: "amber", icon: Hand },
+  { id: "refused", short: "N/A", tone: "rose", icon: Minus },
 ];
 
 const choiceActive = {
@@ -47,6 +47,7 @@ const TrialSlot = ({ idx, state, onSelect, testidPrefix }) => (
     >
       {CHOICES.map((c) => {
         const active = state === c.id;
+        const ChoiceIcon = c.icon;
         return (
           <button
             key={c.id}
@@ -55,12 +56,13 @@ const TrialSlot = ({ idx, state, onSelect, testidPrefix }) => (
             aria-checked={active}
             data-testid={`${testidPrefix}-slot-${idx + 1}-${c.id}`}
             onClick={() => onSelect(c.id === state ? null : c.id)}
-            className={`text-[10px] font-semibold py-1 rounded-md transition-all active:scale-95 ${
+            className={`flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold leading-none py-1 rounded-md transition-all active:scale-95 ${
               active
                 ? choiceActive[c.tone]
                 : "text-slate-600 hover:text-slate-900 hover:bg-white"
             }`}
           >
+            <ChoiceIcon className="w-3 h-3" strokeWidth={2.4} />
             {c.short}
           </button>
         );

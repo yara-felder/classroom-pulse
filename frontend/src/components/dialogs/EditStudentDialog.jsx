@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
 import { useAuth } from "@/context/AuthContext";
 import { SKILL_CATEGORIES, ALL_PRESET_SKILLS } from "@/data/skillPresets";
+import { SkillCategoryIcon } from "@/components/goals/skillCategoryVisual";
 import { GuardianFields, isValidEmail } from "@/components/dialogs/GuardianFields";
 
 const CATEGORY_HEADER_STYLES = {
@@ -378,6 +379,7 @@ export const EditStudentDialog = ({ open, onOpenChange, student }) => {
                         }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
+                          <SkillCategoryIcon categoryId={cat.id} />
                           {cat.label}
                           {selectedInCat > 0 && (
                             <span className="text-[10px] bg-white/25 rounded-full px-1.5 py-0.5">

@@ -25,6 +25,7 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
 import { TrialPanel } from "@/components/goals/TrialPanel";
+import { skillCategoryVisual } from "@/components/goals/skillCategoryVisual";
 import { DEFAULT_MASTERY } from "@/components/goals/mastery";
 import { dayWord } from "@/components/goals/MasteryCriteria";
 
@@ -216,6 +217,8 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
   const pdfButton = (
     <PdfReportButton testid={`download-pdf-btn-${skill.id}`} onExport={handleExportPdf} />
   );
+  const categoryVisual = skillCategoryVisual(skill.name);
+  const CategoryIcon = categoryVisual.icon;
 
   return (
     <div
@@ -225,8 +228,8 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <span className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center shrink-0">
-            <Target className="w-4 h-4 text-teal-700" />
+          <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${categoryVisual.bg}`}>
+            <CategoryIcon className={`w-4 h-4 ${categoryVisual.text}`} />
           </span>
           <div className="min-w-0">
             <h4

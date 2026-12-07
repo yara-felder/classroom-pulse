@@ -1,6 +1,7 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { SKILL_CATEGORIES } from "@/data/skillPresets";
+import { SkillCategoryIcon } from "@/components/goals/skillCategoryVisual";
 
 // Standard starting chips: the first two objective goals in each category.
 export const DEFAULT_ONBOARDING_SKILLS = SKILL_CATEGORIES.flatMap((c) => c.skills.slice(0, 2));
@@ -16,7 +17,10 @@ export const StepSkills = ({ selected, setSelected }) => {
       <div className="max-h-[300px] overflow-y-auto pr-1 space-y-3">
         {SKILL_CATEGORIES.map((cat) => (
           <div key={cat.id} data-testid={`onboarding-skill-category-${cat.id}`}>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">{cat.label}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5 inline-flex items-center gap-1.5">
+              <SkillCategoryIcon categoryId={cat.id} className="w-3.5 h-3.5" />
+              {cat.label}
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {cat.skills.map((s) => {
                 const on = selected.includes(s);
