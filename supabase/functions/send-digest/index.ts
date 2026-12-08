@@ -1,5 +1,5 @@
 // Parent Digest sender. Deploy: supabase functions deploy send-digest
-// Secrets: RESEND_API_KEY, DIGEST_FROM_EMAIL (verified in Resend)
+// Secrets: RESEND_API_KEY, DIGEST_FROM_EMAIL (WrenRoom <digest@wrenroom.org>, verified in Resend)
 // Requires the build_parent_digest migration. The function never sends client HTML.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -82,10 +82,12 @@ Deno.serve(async (req) => {
     }
 
     const apiKey = Deno.env.get("RESEND_API_KEY");
-    const from = Deno.env.get("DIGEST_FROM_EMAIL");
+    const configuredFrom = Deno.env.get("DIGEST_FROM_EMAIL") || "";
+    const from = configuredFrom.includes("@wrenroom.org")
+      ? configuredFrom
+      : "WrenRoom <digest@wrenroom.org>";
     const missing = [
       !apiKey ? "RESEND_API_KEY" : null,
-      !from ? "DIGEST_FROM_EMAIL" : null,
     ].filter(Boolean);
     if (missing.length) {
       return json(

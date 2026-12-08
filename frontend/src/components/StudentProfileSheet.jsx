@@ -12,6 +12,7 @@ import { useClassroom } from "@/context/ClassroomContext";
 import { useAuth } from "@/context/AuthContext";
 import { canEditStudentRecord, canManageDigest, isAssignedCaseload } from "@/lib/rbac";
 import { StudentAvatar } from "@/components/StudentAvatar";
+import { RecentMoments } from "@/components/RecentMoments";
 
 export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }) => {
   const { students, role } = useClassroom();
@@ -130,6 +131,7 @@ export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }
                 Managed by classroom teacher
               </p>
             )}
+            <RecentMoments studentId={student.id} testid={`profile-moments-${student.id}`} />
             {hasPlan && <IepGoalsSection student={student} />}
             <SkillAcquisitionCard studentId={student.id} />
           </TabsContent>

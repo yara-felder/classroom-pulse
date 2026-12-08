@@ -33,6 +33,7 @@ import { PdfExportDialog } from "@/components/dialogs/PdfExportDialog";
 import { currentWeekdays } from "@/lib/weekDates";
 import { studentDay } from "@/lib/pointCycle";
 import { stampFerpa } from "@/lib/ferpa";
+import { RecentMoments } from "@/components/RecentMoments";
 
 // Same deterministic mock + real logs used by Analytics grouping; future weekdays show 0.
 const getStudentWeek = (student, studentLogs) =>
@@ -460,6 +461,10 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
               </LineChart>
             </ResponsiveContainer>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <RecentMoments studentId={student.id} withinWeek testid={`analytics-moments-${student.id}`} />
         </div>
 
         <div

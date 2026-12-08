@@ -7,6 +7,7 @@ import { useClassroom } from "@/context/ClassroomContext";
 import { AddStudentDialog } from "@/components/dialogs/AddStudentDialog";
 import { EditStudentDialog } from "@/components/dialogs/EditStudentDialog";
 import { StudentAnalyticsSheet } from "@/components/StudentAnalyticsSheet";
+import { StudentProfileSheet } from "@/components/StudentProfileSheet";
 import { StudentAvatar } from "@/components/StudentAvatar";
 import {
   assignedCaseloadStudents,
@@ -36,6 +37,7 @@ export const CaseManagerRoster = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState(null);
   const [trendsStudent, setTrendsStudent] = useState(null);
+  const [profileStudent, setProfileStudent] = useState(null);
 
   const periodName = (user?.periods || []).find((period) => period.id === classSection)?.name || "this period";
   const periodNameOf = (id) => (user?.periods || []).find((period) => period.id === id)?.name || "";
@@ -57,7 +59,8 @@ export const CaseManagerRoster = () => {
     return {
       time: formatLogTime(recent.timestamp),
       block: timeBlockLabel(recent.timestamp),
-      tag: recent.tag || "Support",
+      tag: recent.tag || (recent.type === "positive" ? "Positive" : "Support"),
+      kind: recent.type === "positive" ? "Positive" : "Support",
       context: contextTags(recent.context),
     };
   };
@@ -130,7 +133,7 @@ export const CaseManagerRoster = () => {
                             <p className="text-xs font-semibold text-slate-700">
                               {activity.time} · {activity.block}
                             </p>
-                            <p className="text-xs text-slate-600">{activity.tag}</p>
+                            <p className="text-xs text-slate-600">{activity.kind}: {activity.tag}</p>
                             {activity.context.length > 0 && (
                               <p className="text-xs text-slate-500 mt-0.5">{activity.context.join(" · ")}</p>
                             )}
@@ -145,6 +148,14 @@ export const CaseManagerRoster = () => {
                     Managed by classroom teacher
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setProfileStudent(student)}
+                      data-testid={`caseload-profile-${student.id}`}
+                      className="text-xs font-bold text-teal-700 hover:text-teal-800"
+                    >
+                      Profile
+                    </button>
                     <button
                       type="button"
                       onClick={() => setTrendsStudent(student)}
@@ -237,6 +248,11 @@ export const CaseManagerRoster = () => {
         open={!!trendsStudent}
         onOpenChange={(open) => !open && setTrendsStudent(null)}
         student={trendsStudent}
+      />
+      <StudentProfileSheet
+        open={!!profileStudent}
+        onOpenChange={(open) => !open && setProfileStudent(null)}
+        student={profileStudent}
       />
     </div>
   );
