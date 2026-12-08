@@ -1,25 +1,24 @@
 import React from "react";
 import { Sparkles, AlertTriangle } from "lucide-react";
-import { startOfWeek, addDays } from "date-fns";
 import { useAuth } from "@/context/AuthContext";
 import { useClassroom } from "@/context/ClassroomContext";
 import { isPrivateFromOtherStaff } from "@/lib/rbac";
 import { formatLogTime } from "@/data/supportContext";
+import { formatLogDay, logCalendarDate, weekdayBounds } from "@/lib/pointCycle";
 
 const momentLabel = (type) => (type === "positive" ? "Positive" : "Support");
 
 export const RecentMoments = ({ studentId, withinWeek = false, testid = "recent-moments" }) => {
   const { logs, role } = useClassroom();
   const { user } = useAuth();
-  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-  const weekEnd = addDays(weekStart, 5);
+  const week = weekdayBounds(0);
   const moments = logs
     .filter((log) => log.studentId === studentId && (log.type === "positive" || log.type === "support"))
     .filter((log) => !isPrivateFromOtherStaff(log, user?.id, role))
     .filter((log) => {
       if (!withinWeek) return true;
-      const when = new Date(log.timestamp);
-      return when >= weekStart && when < weekEnd;
+      const day = logCalendarDate(log);
+      return day >= week.startIso && day <= week.endIso;
     })
     .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
     .slice(0, 8);
@@ -47,7 +46,7 @@ export const RecentMoments = ({ studentId, withinWeek = false, testid = "recent-
                   {momentLabel(log.type)}
                 </p>
                 <p className="text-sm font-semibold text-slate-900">{log.tag || momentLabel(log.type)}</p>
-                <p className="text-xs text-slate-500">{formatLogTime(log.timestamp)}</p>
+                <p className="text-xs text-slate-500">{[formatLogDay(log), formatLogTime(log.timestamp)].filter(Boolean).join(" · ")}</p>
               </li>
             );
           })}

@@ -107,6 +107,19 @@ export const logCalendarDate = (log) => {
   return /^\d{4}-\d{2}-\d{2}/.test(stored) ? stored.slice(0, 10) : "";
 };
 
+export const formatSchoolDay = (iso) => {
+  const day = String(iso || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}/.test(day)) return "";
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+};
+
+export const formatLogDay = (log) => formatSchoolDay(logCalendarDate(log));
+
 export const countLogsOnDay = (students, logs, date) => {
   if (isWeekend(date) || startOfDay(date) > startOfDay(schoolNow())) return { positive: 0, support: 0 };
   const key = format(date, "yyyy-MM-dd");

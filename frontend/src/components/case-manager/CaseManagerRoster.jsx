@@ -16,6 +16,7 @@ import {
 } from "@/lib/rbac";
 import { planLabel } from "@/lib/adminRoster";
 import { contextTags, formatLogTime } from "@/data/supportContext";
+import { formatLogDay } from "@/lib/pointCycle";
 import { timeBlockLabel } from "@/lib/schoolAnalytics";
 
 const OUTFIT = { fontFamily: "Outfit" };
@@ -51,19 +52,20 @@ export const CaseManagerRoster = () => {
     setPullout(student.id, classSection, !placed);
   };
 
-  const latestActivity = (studentId) => {
-    const recent = logs
+  const recentActivity = (studentId) =>
+    logs
       .filter((log) => log.studentId === studentId && (log.type === "positive" || log.type === "support"))
-      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
-    if (!recent) return null;
-    return {
-      time: formatLogTime(recent.timestamp),
-      block: timeBlockLabel(recent.timestamp),
-      tag: recent.tag || (recent.type === "positive" ? "Positive" : "Support"),
-      kind: recent.type === "positive" ? "Positive" : "Support",
-      context: contextTags(recent.context),
-    };
-  };
+      .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+      .slice(0, 5)
+      .map((log) => ({
+        id: log.id,
+        day: formatLogDay(log),
+        time: formatLogTime(log.timestamp),
+        block: timeBlockLabel(log.timestamp),
+        tag: log.tag || (log.type === "positive" ? "Positive" : "Support"),
+        kind: log.type === "positive" ? "Positive" : "Support",
+        context: contextTags(log.context),
+      }));
 
   return (
     <div className="pt-6 pb-4 px-4 sm:px-8 max-w-7xl mx-auto" data-testid="case-manager-roster">
@@ -109,7 +111,7 @@ export const CaseManagerRoster = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {caseload.map((student) => {
               const placed = (student.pulloutPeriodIds || []).includes(classSection);
-              const activity = latestActivity(student.id);
+              const activity = recentActivity(student.id);
               return (
                 <div key={student.id} data-testid={`caseload-card-${student.id}`} className="bg-white border border-slate-200 rounded-2xl p-4">
                   <div className="flex items-start gap-3">
@@ -128,16 +130,20 @@ export const CaseManagerRoster = () => {
                         {planLabel(student.iep, student.plan504)}
                       </Badge>
                       <div className="mt-2" data-testid={`caseload-activity-${student.id}`}>
-                        {activity ? (
-                          <>
-                            <p className="text-xs font-semibold text-slate-700">
-                              {activity.time} · {activity.block}
-                            </p>
-                            <p className="text-xs text-slate-600">{activity.kind}: {activity.tag}</p>
-                            {activity.context.length > 0 && (
-                              <p className="text-xs text-slate-500 mt-0.5">{activity.context.join(" · ")}</p>
-                            )}
-                          </>
+                        {activity.length > 0 ? (
+                          <ul className="space-y-1.5">
+                            {activity.map((item) => (
+                              <li key={item.id}>
+                                <p className="text-xs font-semibold text-slate-700">
+                                  {[item.day, item.time, item.block].filter(Boolean).join(" · ")}
+                                </p>
+                                <p className="text-xs text-slate-600">{item.kind}: {item.tag}</p>
+                                {item.context.length > 0 && (
+                                  <p className="text-xs text-slate-500 mt-0.5">{item.context.join(" · ")}</p>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
                         ) : (
                           <p className="text-xs text-slate-500">No behavior logged yet</p>
                         )}

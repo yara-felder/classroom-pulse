@@ -31,7 +31,7 @@ import { contextTags, formatLogTime } from "@/data/supportContext";
 import { TODAY_BLOCKS, timeBlockLabel } from "@/lib/schoolAnalytics";
 import { PdfExportDialog } from "@/components/dialogs/PdfExportDialog";
 import { currentWeekdays } from "@/lib/weekDates";
-import { studentDay } from "@/lib/pointCycle";
+import { logCalendarDate, studentDay, weekdayBounds } from "@/lib/pointCycle";
 import { stampFerpa } from "@/lib/ferpa";
 import { RecentMoments } from "@/components/RecentMoments";
 
@@ -63,13 +63,12 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
   const studentSkills = skillsByStudent[student.id] || [];
   const positiveCount = weekData.reduce((s, d) => s + d.positive, 0);
   const supportCount = weekData.reduce((s, d) => s + d.support, 0);
-  const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
-  const weekEnd = addDays(weekStart, 5);
+  const week = weekdayBounds(0);
   const weekSupport = studentLogs
     .filter((log) => log.type === "support")
     .filter((log) => {
-      const when = new Date(log.timestamp);
-      return when >= weekStart && when < weekEnd;
+      const day = logCalendarDate(log);
+      return day >= week.startIso && day <= week.endIso;
     })
     .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
   const blockCounts = Object.fromEntries(TODAY_BLOCKS.map((block) => [block, 0]));
