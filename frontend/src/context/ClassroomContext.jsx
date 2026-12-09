@@ -136,6 +136,17 @@ const upsertTodayHistory = (history, todayScore) => {
   return [...base, { date: today, percent: todayScore }].sort((a, b) => a.date.localeCompare(b.date));
 };
 
+const withTodayTrial = (record, trialIdx, level) => {
+  const today = todayIso();
+  const current = rollTrials(record, today);
+  const trials = [...(current.trials || [null, null, null, null, null])];
+  while (trials.length < 5) trials.push(null);
+  trials[trialIdx] = level;
+  const todayScore = scoreTrials(trials).score;
+  const history = upsertTodayHistory(current.history, todayScore);
+  return { record: { ...current, trials, trialsDate: today, history }, todayScore };
+};
+
 const buildInitialIepGoals = (students) => {
   const map = {};
   const today = new Date();
@@ -239,6 +250,8 @@ export const ClassroomProvider = ({ children }) => {
   studentsRef.current = students;
   skillsRef.current = skillsByStudent;
   const [iepGoalsByStudent, setIepGoalsByStudent] = useState({});
+  const iepGoalsRef = useRef(iepGoalsByStudent);
+  iepGoalsRef.current = iepGoalsByStudent;
   const [customSkills, setCustomSkills] = useState([]);
   const [guide, setGuide] = useState(null);
   const [privacySettings, setPrivacySettings] = useState(() => ({
@@ -260,6 +273,16 @@ export const ClassroomProvider = ({ children }) => {
   const catchPersist = (err) => {
     console.error(err);
     toast.error("Couldn't save", { description: err?.message || "Check your connection and try again." });
+  };
+
+  const saveRolled = (before, after, save) => {
+    if (!persistLiveRef.current || !authUser?.id) return;
+    Object.entries(after || {}).forEach(([studentId, list]) => {
+      (list || []).forEach((record) => {
+        const prev = (before?.[studentId] || []).find((item) => item.id === record.id);
+        if (prev && prev !== record) save(record, studentId, authUser.id).catch(catchPersist);
+      });
+    });
   };
 
   const nextId = (prefix) =>
@@ -313,7 +336,10 @@ export const ClassroomProvider = ({ children }) => {
         });
         const rolledSkills = rollSkillMap(mergedSkills);
         const rolledGoals = rollSkillMap(data.iepGoalsByStudent);
+        saveRolled(mergedSkills, rolledSkills, upsertSkill);
+        saveRolled(data.iepGoalsByStudent, rolledGoals, upsertIepGoal);
         skillsRef.current = rolledSkills;
+        iepGoalsRef.current = rolledGoals;
         setSkillsByStudent(rolledSkills);
         setIepGoalsByStudent(rolledGoals);
         setDigestSends(data.digestSends);
@@ -361,19 +387,32 @@ export const ClassroomProvider = ({ children }) => {
   }, [authReady, authUser?.id, authUser?.isDemo]);
 
   useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState !== "visible") return;
+    const rollNow = () => {
       const today = todayIso();
-      setSkillsByStudent((prev) => {
-        const next = rollSkillMap(prev, today);
-        if (next !== prev) skillsRef.current = next;
-        return next;
-      });
-      setIepGoalsByStudent((prev) => rollSkillMap(prev, today));
+      const skills = rollSkillMap(skillsRef.current, today);
+      if (skills !== skillsRef.current) {
+        saveRolled(skillsRef.current, skills, upsertSkill);
+        skillsRef.current = skills;
+        setSkillsByStudent(skills);
+      }
+      const goals = rollSkillMap(iepGoalsRef.current, today);
+      if (goals !== iepGoalsRef.current) {
+        saveRolled(iepGoalsRef.current, goals, upsertIepGoal);
+        iepGoalsRef.current = goals;
+        setIepGoalsByStudent(goals);
+      }
     };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") rollNow();
+    };
+    const id = setInterval(rollNow, 60000);
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, []);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read the latest maps from refs; the school day is checked on a timer
+  }, [authUser?.id]);
 
   useEffect(() => {
     if (persistLive || !hydrated) return;
@@ -679,15 +718,13 @@ export const ClassroomProvider = ({ children }) => {
       const list = prev[studentId] || [];
       const next = list.map((g) => {
         if (g.id !== goalId) return g;
-        const trials = [...(g.trials || [null, null, null, null, null])];
-        trials[trialIdx] = level;
-        const todayScore = scoreTrials(trials).score;
-        const history = upsertTodayHistory(g.history, todayScore);
-        const updated = { ...g, trials, history };
+        const { record: updated } = withTodayTrial(g, trialIdx, level);
         if (persistLive) upsertIepGoal(updated, studentId, ownerId).catch(catchPersist);
         return updated;
       });
-      return { ...prev, [studentId]: next };
+      const goals = { ...prev, [studentId]: next };
+      iepGoalsRef.current = goals;
+      return goals;
     });
   };
 
@@ -899,21 +936,19 @@ export const ClassroomProvider = ({ children }) => {
       const next = { ...prev };
       next[studentId] = (prev[studentId] || []).map((sk) => {
         if (sk.id !== skillId) return sk;
-        const trials = [...(sk.trials || [null, null, null, null, null])];
-        trials[trialIdx] = level;
-        const todayScore = scoreTrials(trials).score;
+        const { record: rolled, todayScore } = withTodayTrial(sk, trialIdx, level);
         let progress = sk.progress;
-        let lastPrompt = sk.lastPrompt;
+        const marked = [...rolled.trials].reverse().find(Boolean);
+        const lastPrompt = marked ? LABEL[marked] : null;
         if (todayScore != null) progress = todayScore;
-        if (level) lastPrompt = LABEL[level];
         const trend = [...(sk.trend || [])];
-        if (trend.length > 0) trend[trend.length - 1] = progress;
-        const history = upsertTodayHistory(sk.history, todayScore);
-        const nextSk = { ...sk, trials, progress, lastPrompt, trend, history };
+        if (trend.length > 0 && todayScore != null) trend[trend.length - 1] = progress;
+        const nextSk = { ...rolled, progress, lastPrompt, trend };
         nextSk.status = deriveStatus(nextSk);
         if (persistLive) upsertSkill(nextSk, studentId, ownerId).catch(catchPersist);
         return nextSk;
       });
+      skillsRef.current = next;
       return next;
     });
   };

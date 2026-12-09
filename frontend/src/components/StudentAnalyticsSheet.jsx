@@ -31,7 +31,8 @@ import { contextTags, formatLogTime } from "@/data/supportContext";
 import { TODAY_BLOCKS, timeBlockLabel } from "@/lib/schoolAnalytics";
 import { PdfExportDialog } from "@/components/dialogs/PdfExportDialog";
 import { currentWeekdays } from "@/lib/weekDates";
-import { logCalendarDate, studentDay, weekdayBounds } from "@/lib/pointCycle";
+import { logCalendarDate, schoolCalendarDate, studentDay, weekdayBounds } from "@/lib/pointCycle";
+import { lastTrialLabel } from "@/lib/goalSummaries";
 import { stampFerpa } from "@/lib/ferpa";
 import { RecentMoments } from "@/components/RecentMoments";
 
@@ -100,9 +101,12 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
         notes: visibleNote(l, role, user?.id) || (l.notifyParent && !l.notePrivate ? "Parent notify queued" : ""),
       });
     });
-    // Today's skill trials (only if today falls within range)
-    const today = new Date();
-    if (inRange(today)) {
+    // Today's skill trials, using the school day so yesterday's slots are not filed as today.
+    const todayKey = schoolCalendarDate(new Date());
+    const rangeStart = dateRange ? schoolCalendarDate(dateRange.startDate) : "";
+    const rangeEnd = dateRange ? schoolCalendarDate(dateRange.endDate) : "";
+    if (todayKey && (!dateRange || (todayKey >= rangeStart && todayKey <= rangeEnd))) {
+      const today = new Date();
       studentSkills.forEach((sk) => {
         (sk.trials || []).forEach((t, i) => {
           if (!t) return;
@@ -247,7 +251,7 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
           const row = [
             (sk.name || "").slice(0, 22).padEnd(24),
             (sk.status || "").slice(0, 13).padEnd(15),
-            (sk.lastPrompt || "—").slice(0, 11).padEnd(13),
+            (lastTrialLabel(sk.trials) || "—").slice(0, 11).padEnd(13),
             `${sk.progress ?? 0}%`.padEnd(10),
             `${sk.baseline ?? 0}%`.padEnd(10),
             `${sk.targetPercent ?? 100}% by ${
@@ -543,7 +547,7 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
                 <div>
                   <div className="font-semibold text-slate-800">{sk.name}</div>
                   <div className="text-slate-500">
-                    {sk.status} · {sk.progress}% · Last trial: {sk.lastPrompt || "—"}
+                    {sk.status} · {sk.progress}% · Last trial: {lastTrialLabel(sk.trials) || "—"}
                   </div>
                 </div>
                 <Badge

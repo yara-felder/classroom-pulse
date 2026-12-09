@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { parseStoredTrials, storedTrials } from "@/lib/trialDay";
 
 const throwIf = (error) => {
   if (error) throw new Error(error.message);
@@ -107,21 +108,25 @@ export const logToRow = (l, ownerId) => ({
   context: l.context && typeof l.context === "object" ? l.context : {},
 });
 
-export const mapSkill = (row) => ({
-  id: row.id,
-  slug: row.slug,
-  name: row.name,
-  progress: row.progress ?? 0,
-  baseline: row.baseline ?? 0,
-  targetPercent: row.target_percent ?? 100,
-  targetDate: row.target_date,
-  status: row.status,
-  lastPrompt: row.last_prompt,
-  trials: row.trials || [null, null, null, null, null],
-  trend: row.trend || [0, 0, 0, 0, 0, 0, 0],
-  history: row.history || [],
-  mastery: row.mastery,
-});
+export const mapSkill = (row) => {
+  const stored = parseStoredTrials(row.trials);
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    progress: row.progress ?? 0,
+    baseline: row.baseline ?? 0,
+    targetPercent: row.target_percent ?? 100,
+    targetDate: row.target_date,
+    status: row.status,
+    lastPrompt: row.last_prompt,
+    trials: stored.slots,
+    trialsDate: stored.date,
+    trend: row.trend || [0, 0, 0, 0, 0, 0, 0],
+    history: row.history || [],
+    mastery: row.mastery,
+  };
+};
 
 export const skillToRow = (sk, studentId, ownerId) => ({
   id: sk.id,
@@ -135,27 +140,31 @@ export const skillToRow = (sk, studentId, ownerId) => ({
   target_date: sk.targetDate || null,
   status: sk.status || null,
   last_prompt: sk.lastPrompt || null,
-  trials: sk.trials || [null, null, null, null, null],
+  trials: storedTrials(sk.trials, sk.trialsDate),
   trend: sk.trend || [0, 0, 0, 0, 0, 0, 0],
   history: sk.history || [],
   mastery: sk.mastery || null,
 });
 
-export const mapIep = (row) => ({
-  id: row.id,
-  description: row.description,
-  domain: row.domain,
-  baseline: row.baseline,
-  targetPercent: row.target_percent,
-  targetDate: row.target_date,
-  reviewDate: row.review_date,
-  accommodations: row.accommodations || [],
-  linkedSkillSlugs: row.linked_skill_slugs || [],
-  planType: row.plan_type,
-  trials: row.trials || [null, null, null, null, null],
-  history: row.history || [],
-  mastery: row.mastery,
-});
+export const mapIep = (row) => {
+  const stored = parseStoredTrials(row.trials);
+  return {
+    id: row.id,
+    description: row.description,
+    domain: row.domain,
+    baseline: row.baseline,
+    targetPercent: row.target_percent,
+    targetDate: row.target_date,
+    reviewDate: row.review_date,
+    accommodations: row.accommodations || [],
+    linkedSkillSlugs: row.linked_skill_slugs || [],
+    planType: row.plan_type,
+    trials: stored.slots,
+    trialsDate: stored.date,
+    history: row.history || [],
+    mastery: row.mastery,
+  };
+};
 
 export const iepToRow = (g, studentId, ownerId) => ({
   id: g.id,
@@ -170,7 +179,7 @@ export const iepToRow = (g, studentId, ownerId) => ({
   accommodations: g.accommodations || [],
   linked_skill_slugs: g.linkedSkillSlugs || [],
   plan_type: g.planType || null,
-  trials: g.trials || [null, null, null, null, null],
+  trials: storedTrials(g.trials, g.trialsDate),
   history: g.history || [],
   mastery: g.mastery || null,
 });

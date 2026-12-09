@@ -7,8 +7,10 @@ const longDate = (iso) => (iso ? format(new Date(iso), "MMM d, yyyy") : "—");
 const dayWord = (n) => `${n} ${Number(n) === 1 ? "day" : "days"}`;
 
 // N/A means the student did not take the trial. It is not an incorrect response.
+const trialSlots = (trials) => (Array.isArray(trials) ? trials : Array.isArray(trials?.slots) ? trials.slots : []);
+
 export const scoreTrials = (trials) => {
-  const attempted = (trials || []).filter((t) => t === "independent" || t === "prompted");
+  const attempted = trialSlots(trials).filter((t) => t === "independent" || t === "prompted");
   const ind = attempted.filter((t) => t === "independent").length;
   return {
     attempted: attempted.length,
@@ -25,12 +27,12 @@ export const monthlyAverage = (history) => {
 };
 
 export const lastTrialLabel = (trials) => {
-  const last = [...(trials || [])].reverse().find(Boolean);
+  const last = [...trialSlots(trials)].reverse().find(Boolean);
   return last ? TRIAL_LABEL[last] : null;
 };
 
 export const trialsLine = (trials) =>
-  `Today's Trials: ${(trials || [null, null, null, null, null])
+  `Today's Trials: ${(trialSlots(trials).length ? trialSlots(trials) : [null, null, null, null, null])
     .map((t, i) => `T${i + 1} ${t ? TRIAL_LABEL[t] : "—"}`)
     .join(" · ")}`;
 
