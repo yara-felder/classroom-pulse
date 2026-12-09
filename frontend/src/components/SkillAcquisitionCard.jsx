@@ -173,11 +173,6 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
   const meta = statusMeta[skill.status] || statusMeta["In Progress"];
   const StatusIcon = meta.icon;
 
-  const attempted = (skill.trials || []).filter((t) => t !== null);
-  const indCount = attempted.filter((t) => t === "independent").length;
-  const todayScore =
-    attempted.length > 0 ? Math.round((indCount / attempted.length) * 100) : null;
-
   const monthlyAvg = useMemo(() => {
     const arr = (skill.history || []).map((h) => h.percent).filter((v) => Number.isFinite(v));
     if (arr.length === 0) return 0;

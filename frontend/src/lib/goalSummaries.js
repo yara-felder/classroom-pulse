@@ -6,11 +6,18 @@ const TRIAL_LABEL = { independent: "Independent", prompted: "Prompted", refused:
 const longDate = (iso) => (iso ? format(new Date(iso), "MMM d, yyyy") : "—");
 const dayWord = (n) => `${n} ${Number(n) === 1 ? "day" : "days"}`;
 
-export const todayStats = (trials) => {
-  const attempted = (trials || []).filter((t) => t !== null);
+// N/A means the student did not take the trial. It is not an incorrect response.
+export const scoreTrials = (trials) => {
+  const attempted = (trials || []).filter((t) => t === "independent" || t === "prompted");
   const ind = attempted.filter((t) => t === "independent").length;
-  return { attempted: attempted.length, ind, score: attempted.length ? Math.round((ind / attempted.length) * 100) : null };
+  return {
+    attempted: attempted.length,
+    ind,
+    score: attempted.length ? Math.round((ind / attempted.length) * 100) : null,
+  };
 };
+
+export const todayStats = (trials) => scoreTrials(trials);
 
 export const monthlyAverage = (history) => {
   const pts = (history || []).map((h) => h.percent).filter((v) => Number.isFinite(v));
@@ -37,10 +44,9 @@ export const masteryProgress = (item) => {
 };
 
 export const deriveIepStatus = (goal) => {
-  const attempted = (goal.trials || []).filter((t) => t !== null);
+  const marked = (goal.trials || []).some(Boolean);
   if (computeMasteryStreak(goal.history, goal.mastery || DEFAULT_MASTERY).met) return "Mastered";
-  if (attempted.length === 0 && (goal.history || []).length === 0) return "Not Started";
-  if (attempted.some((t) => t === "refused")) return "Needs Support";
+  if (!marked && (goal.history || []).length === 0) return "Not Started";
   return "In Progress";
 };
 

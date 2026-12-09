@@ -8,6 +8,7 @@ import { buildOriginalDraft, mergeDraft, compileDigestHtml, isDraftEdited, DEFAU
 import { FERPA_NOTICE } from "@/lib/ferpa";
 import { INITIAL_STUDENTS, CLASS_SECTIONS, INITIAL_SKILLS } from "@/data/mockData";
 import { computeMasteryStreak, DEFAULT_MASTERY } from "@/components/goals/mastery";
+import { scoreTrials } from "@/lib/goalSummaries";
 import { useAuth } from "@/context/AuthContext";
 import { can as canDo, DEFAULT_PRIVACY_SETTINGS, isAssignedCaseload, isOwnStudent } from "@/lib/rbac";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -51,11 +52,10 @@ const ClassroomContext = createContext(null);
 
 const deriveStatus = (sk) => {
   if (computeMasteryStreak(sk.history, sk.mastery || DEFAULT_MASTERY).met) return "Mastered";
-  if (sk.lastPrompt === "Refused" || sk.lastPrompt === "N/A") return "Needs Support";
   return "In Progress";
 };
 
-const DELTA = { independent: 5, prompted: 2, refused: -3 };
+const DELTA = { independent: 5, prompted: 2, refused: 0 };
 const LABEL = { independent: "Independent", prompted: "Prompted", refused: "N/A" };
 
 const buildInitialSkillsByStudent = (students) => {
@@ -681,9 +681,7 @@ export const ClassroomProvider = ({ children }) => {
         if (g.id !== goalId) return g;
         const trials = [...(g.trials || [null, null, null, null, null])];
         trials[trialIdx] = level;
-        const attempted = trials.filter((t) => t !== null);
-        const indCount = attempted.filter((t) => t === "independent").length;
-        const todayScore = attempted.length > 0 ? Math.round((indCount / attempted.length) * 100) : null;
+        const todayScore = scoreTrials(trials).score;
         const history = upsertTodayHistory(g.history, todayScore);
         const updated = { ...g, trials, history };
         if (persistLive) upsertIepGoal(updated, studentId, ownerId).catch(catchPersist);
@@ -903,9 +901,7 @@ export const ClassroomProvider = ({ children }) => {
         if (sk.id !== skillId) return sk;
         const trials = [...(sk.trials || [null, null, null, null, null])];
         trials[trialIdx] = level;
-        const attempted = trials.filter((t) => t !== null);
-        const indCount = attempted.filter((t) => t === "independent").length;
-        const todayScore = attempted.length > 0 ? Math.round((indCount / attempted.length) * 100) : null;
+        const todayScore = scoreTrials(trials).score;
         let progress = sk.progress;
         let lastPrompt = sk.lastPrompt;
         if (todayScore != null) progress = todayScore;

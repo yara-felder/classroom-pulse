@@ -14,18 +14,19 @@ import { format } from "date-fns";
 import { MasteryCriteria } from "@/components/goals/MasteryCriteria";
 import { DEFAULT_MASTERY } from "@/components/goals/mastery";
 import { useClassroom } from "@/context/ClassroomContext";
+import { scoreTrials } from "@/lib/goalSummaries";
 import { toast } from "sonner";
 
 const CHOICES = [
   { id: "independent", short: "Ind", tone: "emerald", icon: Check },
   { id: "prompted", short: "Pmt", tone: "amber", icon: Hand },
-  { id: "refused", short: "N/A", tone: "rose", icon: Minus },
+  { id: "refused", short: "N/A", tone: "slate", icon: Minus },
 ];
 
 const choiceActive = {
   emerald: "bg-emerald-500 text-white shadow-sm",
   amber: "bg-amber-500 text-white shadow-sm",
-  rose: "bg-rose-500 text-white shadow-sm",
+  slate: "bg-slate-500 text-white shadow-sm",
 };
 
 const shortDate = (iso) => (iso ? format(new Date(iso), "MMM d, yyyy") : "—");
@@ -143,11 +144,8 @@ const computeMonthlyAvg = (data) => {
 };
 
 export const summarizeTrials = (trials) => {
-  const attempted = (trials || []).filter((t) => t !== null);
-  const indCount = attempted.filter((t) => t === "independent").length;
-  const todayScore =
-    attempted.length > 0 ? Math.round((indCount / attempted.length) * 100) : null;
-  return { attempted: attempted.length, indCount, todayScore };
+  const { attempted, ind, score } = scoreTrials(trials);
+  return { attempted, indCount: ind, todayScore: score };
 };
 
 export const TrialPanel = ({
