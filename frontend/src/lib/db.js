@@ -430,6 +430,20 @@ export async function patchLog(id, updates) {
   throwIf(error);
 }
 
+export async function deleteSkillRow(id, ownerId) {
+  let query = supabase.from("skill_goals").delete().eq("id", id);
+  if (ownerId) query = query.eq("owner_id", ownerId);
+  const { error } = await query;
+  throwIf(error);
+}
+
+export async function deleteIepGoalRow(id, ownerId) {
+  let query = supabase.from("iep_goals").delete().eq("id", id);
+  if (ownerId) query = query.eq("owner_id", ownerId);
+  const { error } = await query;
+  throwIf(error);
+}
+
 export async function upsertSkill(skill, studentId, ownerId) {
   const { error } = await supabase.from("skill_goals").upsert(skillToRow(skill, studentId, ownerId));
   throwIf(error);

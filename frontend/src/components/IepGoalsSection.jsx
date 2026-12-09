@@ -7,8 +7,19 @@ import {
   TrendingUp,
   CalendarDays,
   LineChart as LineChartIcon,
+  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
@@ -52,7 +63,8 @@ const statusMeta = {
 const deriveGoalStatus = deriveIepStatus;
 
 const IepGoalCard = ({ studentId, student, goal }) => {
-  const { logIepTrial, logIepCount, setIepMastery, logs } = useClassroom();
+  const { logIepTrial, logIepCount, setIepMastery, deleteIepGoal, canDeleteGoal, logs } = useClassroom();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const frequency = isFrequencyGoal(goal);
   const status = useMemo(() => deriveGoalStatus(goal), [goal]);
   const meta = statusMeta[status] || statusMeta["In Progress"];
@@ -115,15 +127,28 @@ const IepGoalCard = ({ studentId, student, goal }) => {
             </span>
           </div>
         </div>
-        <Badge
-          data-testid={`iep-goal-status-${goal.id}`}
-          variant="outline"
-          className={`${meta.badge} font-semibold shrink-0`}
-        >
-          <span className="flex items-center gap-1">
-            <StatusIcon className="w-3 h-3" /> {status}
-          </span>
-        </Badge>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canDeleteGoal(student) && (
+            <button
+              type="button"
+              data-testid={`delete-iep-goal-${goal.id}`}
+              aria-label={`Delete ${goal.description}`}
+              onClick={() => setConfirmDelete(true)}
+              className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+          <Badge
+            data-testid={`iep-goal-status-${goal.id}`}
+            variant="outline"
+            className={`${meta.badge} font-semibold shrink-0`}
+          >
+            <span className="flex items-center gap-1">
+              <StatusIcon className="w-3 h-3" /> {status}
+            </span>
+          </Badge>
+        </div>
       </div>
 
       {/* Plan / Domain tag row */}
@@ -194,6 +219,30 @@ const IepGoalCard = ({ studentId, student, goal }) => {
         }}
       />
       )}
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent data-testid={`delete-iep-goal-dialog-${goal.id}`}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this goal?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This {goal.planType || "IEP"} goal will come off the profile, including today's tally and its history.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid={`delete-iep-goal-cancel-${goal.id}`}>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid={`delete-iep-goal-confirm-${goal.id}`}
+              className="bg-rose-600 hover:bg-rose-700"
+              onClick={() => {
+                deleteIepGoal(studentId, goal.id);
+                toast.success("Removed the goal");
+              }}
+            >
+              Remove goal
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

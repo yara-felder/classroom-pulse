@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   TrendingUp,
   AlertTriangle,
+  Trash2,
   } from "lucide-react";
 import confetti from "canvas-confetti";
 import { generateGoalReportPDF } from "@/lib/goalReportPdf";
@@ -20,6 +21,16 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -158,8 +169,9 @@ const BaselineTargetDialog = ({ open, onOpenChange, skill, studentId }) => {
 };
 
 const SkillRow = ({ skill, studentId, student, onMastery }) => {
-  const { logTrial, logSkillCount, setSkillMastery, setSkillTarget, logs, can } = useClassroom();
+  const { logTrial, logSkillCount, setSkillMastery, setSkillTarget, deleteSkill, canDeleteGoal, logs, can } = useClassroom();
   const [targetOpen, setTargetOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [countTarget, setCountTarget] = useState(skill.targetCount ?? "");
   const frequency = isFrequencyGoal(skill);
   const prevStatus = useRef(skill.status);
@@ -243,15 +255,28 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
             </span>
           </div>
         </div>
-        <Badge
-          data-testid={`skill-status-${skill.id}`}
-          variant="outline"
-          className={`${meta.badge} font-semibold`}
-        >
-          <span className="flex items-center gap-1">
-            <StatusIcon className="w-3 h-3" /> {skill.status}
-          </span>
-        </Badge>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {canDeleteGoal(student) && (
+            <button
+              type="button"
+              data-testid={`delete-skill-${skill.id}`}
+              aria-label={`Delete ${skill.name}`}
+              onClick={() => setConfirmDelete(true)}
+              className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          )}
+          <Badge
+            data-testid={`skill-status-${skill.id}`}
+            variant="outline"
+            className={`${meta.badge} font-semibold`}
+          >
+            <span className="flex items-center gap-1">
+              <StatusIcon className="w-3 h-3" /> {skill.status}
+            </span>
+          </Badge>
+        </div>
       </div>
 
       {frequency ? (
@@ -333,6 +358,30 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
         studentId={studentId}
       />
       )}
+
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent data-testid={`delete-skill-dialog-${skill.id}`}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove this skill goal?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {skill.name} will come off this profile, including today's tally and its history.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid={`delete-skill-cancel-${skill.id}`}>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              data-testid={`delete-skill-confirm-${skill.id}`}
+              className="bg-rose-600 hover:bg-rose-700"
+              onClick={() => {
+                deleteSkill(studentId, skill.id);
+                toast.success(`Removed ${skill.name}`);
+              }}
+            >
+              Remove goal
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

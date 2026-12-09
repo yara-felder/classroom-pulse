@@ -23,6 +23,8 @@ import {
   localCalendarDate,
   patchLog,
   upsertSkill,
+  deleteSkillRow,
+  deleteIepGoalRow,
   upsertIepGoal,
   upsertSettings,
   invokeSendDigest,
@@ -1146,6 +1148,40 @@ export const ClassroomProvider = ({ children }) => {
     });
   };
 
+  const canDeleteGoal = (student) => {
+    if (!can("edit_goals") || !student) return false;
+    if (role === "case_manager" && isAssignedCaseload(student)) return false;
+    return true;
+  };
+
+  const deleteSkill = (studentId, skillId) => {
+    const student = studentsRef.current.find((item) => item.id === studentId);
+    if (!canDeleteGoal(student)) return;
+    setSkillsByStudent((prev) => {
+      const next = {
+        ...prev,
+        [studentId]: (prev[studentId] || []).filter((skill) => skill.id !== skillId),
+      };
+      skillsRef.current = next;
+      return next;
+    });
+    if (persistLive) deleteSkillRow(skillId, ownerId).catch(catchPersist);
+  };
+
+  const deleteIepGoal = (studentId, goalId) => {
+    const student = studentsRef.current.find((item) => item.id === studentId);
+    if (!canDeleteGoal(student)) return;
+    setIepGoalsByStudent((prev) => {
+      const next = {
+        ...prev,
+        [studentId]: (prev[studentId] || []).filter((goal) => goal.id !== goalId),
+      };
+      iepGoalsRef.current = next;
+      return next;
+    });
+    if (persistLive) deleteIepGoalRow(goalId, ownerId).catch(catchPersist);
+  };
+
   const logSkillCount = (studentId, skillId, delta) => {
     markChecklist("iep");
     setSkillsByStudent((prev) => {
@@ -1200,6 +1236,9 @@ export const ClassroomProvider = ({ children }) => {
     setSkillMastery,
     setIepMastery,
     addSkill,
+    deleteSkill,
+    deleteIepGoal,
+    canDeleteGoal,
     addStudent,
     updateStudent,
     deleteStudent,
