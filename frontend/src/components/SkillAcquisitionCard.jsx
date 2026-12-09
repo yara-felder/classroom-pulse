@@ -163,6 +163,7 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
   const { logTrial, logSkillCount, setSkillMastery, setSkillTarget, setSkillArchived, canArchiveGoal, logs, can } = useClassroom();
   const [targetOpen, setTargetOpen] = useState(false);
   const [countTarget, setCountTarget] = useState(skill.targetCount ?? "");
+  const [countBaseline, setCountBaseline] = useState(skill.baseline ?? 0);
   const frequency = isFrequencyGoal(skill);
   const prevStatus = useRef(skill.status);
   const prevMastery = useRef(skill.mastery);
@@ -272,6 +273,7 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
         <FrequencyPanel
           testidPrefix={`skill-${skill.id}`}
           count={skill.count}
+          baseline={skill.baseline}
           targetCount={skill.targetCount}
           history={skill.history}
           color={meta.trend}
@@ -281,6 +283,7 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
           }}
           onEditTarget={can("edit_goals") ? () => {
             setCountTarget(skill.targetCount ?? "");
+            setCountBaseline(skill.baseline ?? 0);
             setTargetOpen(true);
           } : null}
           extraHeader={pdfButton}
@@ -309,9 +312,20 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
         <Dialog open={targetOpen} onOpenChange={setTargetOpen}>
           <DialogContent data-testid={`modal-count-target-${skill.id}`} className="sm:max-w-[400px]">
             <DialogHeader>
-              <DialogTitle style={{ fontFamily: "Outfit" }}>Daily target · {skill.name}</DialogTitle>
-              <DialogDescription>How many times you hope to count this in a school day. Leave it blank if there is no target.</DialogDescription>
+              <DialogTitle style={{ fontFamily: "Outfit" }}>Baseline & target · {skill.name}</DialogTitle>
+              <DialogDescription>Baseline is how many times this happened at the start. The target is how many times you hope to count in a school day.</DialogDescription>
             </DialogHeader>
+            <div>
+              <Label htmlFor={`count-baseline-${skill.id}`} className="text-xs font-semibold">Baseline (times a day)</Label>
+              <Input
+                id={`count-baseline-${skill.id}`}
+                data-testid={`count-baseline-input-${skill.id}`}
+                type="number"
+                min="0"
+                value={countBaseline}
+                onChange={(e) => setCountBaseline(e.target.value)}
+              />
+            </div>
             <div>
               <Label htmlFor={`count-target-${skill.id}`} className="text-xs font-semibold">Daily target</Label>
               <Input
@@ -329,8 +343,8 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
                 data-testid={`save-count-target-${skill.id}`}
                 className="bg-teal-600 hover:bg-teal-700 text-white"
                 onClick={() => {
-                  setSkillTarget(studentId, skill.id, { targetCount: countTarget });
-                  toast.success("Daily target updated", { description: skill.name });
+                  setSkillTarget(studentId, skill.id, { baseline: countBaseline === "" ? 0 : countBaseline, targetCount: countTarget });
+                  toast.success("Baseline and target updated", { description: skill.name });
                   setTargetOpen(false);
                 }}
               >
@@ -362,6 +376,7 @@ export const SkillAcquisitionCard = ({ studentId }) => {
   const [name, setName] = useState("");
   const [measure, setMeasure] = useState("accuracy");
   const [targetCount, setTargetCount] = useState("");
+  const [countBaseline, setCountBaseline] = useState("");
 
   const handleAdd = () => {
     if (!name.trim()) {
@@ -371,11 +386,13 @@ export const SkillAcquisitionCard = ({ studentId }) => {
     addSkill(studentId, name.trim(), {
       measure,
       targetCount: measure === "frequency" ? targetCount : null,
+      baseline: measure === "frequency" ? countBaseline : 0,
     });
     toast.success(`Skill goal added — ${name.trim()}`);
     setName("");
     setMeasure("accuracy");
     setTargetCount("");
+    setCountBaseline("");
     setAddOpen(false);
   };
 
@@ -510,17 +527,31 @@ export const SkillAcquisitionCard = ({ studentId }) => {
             </div>
           </div>
           {measure === "frequency" && (
-            <div>
-              <Label htmlFor="skill-target-count" className="text-xs font-semibold">Daily target (optional)</Label>
-              <Input
-                id="skill-target-count"
-                data-testid="skill-target-count-input"
-                type="number"
-                min="0"
-                placeholder="e.g. 5"
-                value={targetCount}
-                onChange={(e) => setTargetCount(e.target.value)}
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="skill-count-baseline" className="text-xs font-semibold">Baseline (times a day)</Label>
+                <Input
+                  id="skill-count-baseline"
+                  data-testid="skill-count-baseline-input"
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 8"
+                  value={countBaseline}
+                  onChange={(e) => setCountBaseline(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="skill-target-count" className="text-xs font-semibold">Daily target (optional)</Label>
+                <Input
+                  id="skill-target-count"
+                  data-testid="skill-target-count-input"
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 5"
+                  value={targetCount}
+                  onChange={(e) => setTargetCount(e.target.value)}
+                />
+              </div>
             </div>
           )}
           </div>

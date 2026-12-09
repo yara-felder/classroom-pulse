@@ -26,7 +26,7 @@ const countPoints = (history) =>
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((point) => ({ dateLabel: monthDayLabel(point.date), count: point.count, date: point.date }));
 
-export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, history, onChange, onEditTarget = null, color = "#4F46E5", extraHeader = null }) => {
+export const FrequencyPanel = ({ testidPrefix, count = 0, baseline = 0, targetCount = null, history, onChange, onEditTarget = null, color = "#4F46E5", extraHeader = null }) => {
   const { can } = useClassroom();
   const readOnly = !can("log_trials");
   const chartData = countPoints(history);
@@ -34,6 +34,7 @@ export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, hi
     ? Math.round(chartData.reduce((sum, point) => sum + point.count, 0) / chartData.length)
     : 0;
   const today = Math.max(0, Math.round(Number(count) || 0));
+  const starting = Math.max(0, Math.round(Number(baseline) || 0));
   const change = (delta) => {
     if (readOnly) {
       toast.error("View-only access: your role can't log a count.");
@@ -58,6 +59,9 @@ export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, hi
           <p className="text-[11px] text-slate-500 mt-1">
             {today === 1 ? "time counted" : "times counted"}
             {targetCount ? ` · target ${targetCount} a day` : ""}
+            <span data-testid={`${testidPrefix}-baseline-label`}>
+              {" "}· baseline {starting}
+            </span>
             {onEditTarget ? (
               <button
                 type="button"
@@ -65,7 +69,7 @@ export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, hi
                 data-testid={`${testidPrefix}-edit-count-target`}
                 className="ml-2 font-semibold text-teal-700"
               >
-                Edit target
+                Edit
               </button>
             ) : null}
           </p>
@@ -130,6 +134,7 @@ export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, hi
                   contentStyle={{ background: "white", border: "1px solid #E2E8F0", borderRadius: 8, fontSize: 11, padding: "4px 8px" }}
                   formatter={(value) => [value, "Count"]}
                 />
+                {starting > 0 && <ReferenceLine y={starting} stroke="#64748B" strokeDasharray="2 3" strokeWidth={1.5} />}
                 {average > 0 && <ReferenceLine y={average} stroke="#94A3B8" strokeDasharray="4 4" strokeWidth={1.5} />}
                 {targetCount ? <ReferenceLine y={targetCount} stroke="#4F46E5" strokeDasharray="6 3" strokeWidth={1.5} /> : null}
                 <Line type="monotone" dataKey="count" stroke={color} strokeWidth={2.6} dot={{ r: 3, fill: color }} activeDot={{ r: 5 }} isAnimationActive={false} />

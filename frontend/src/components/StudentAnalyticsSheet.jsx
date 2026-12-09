@@ -257,7 +257,7 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
             (sk.status || "").slice(0, 13).padEnd(15),
             (counted ? "Count" : lastTrialLabel(sk.trials) || "—").slice(0, 11).padEnd(13),
             (counted ? String(todayCount) : `${sk.progress ?? 0}%`).padEnd(10),
-            (counted ? "—" : `${sk.baseline ?? 0}%`).padEnd(10),
+            (counted ? String(Math.max(0, Math.round(Number(sk.baseline) || 0))) : `${sk.baseline ?? 0}%`).padEnd(10),
             counted
               ? (sk.targetCount ? `${sk.targetCount} a day` : "—")
               : `${sk.targetPercent ?? 100}% by ${
@@ -554,7 +554,7 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
                   <div className="font-semibold text-slate-800">{sk.name}</div>
                   <div className="text-slate-500">
                     {isFrequencyGoal(sk)
-                      ? `${sk.status} · Today: ${Math.max(0, Math.round(Number(sk.count) || 0))}${sk.targetCount ? ` · target ${sk.targetCount} a day` : ""}`
+                      ? `${sk.status} · Today: ${Math.max(0, Math.round(Number(sk.count) || 0))} · baseline ${Math.max(0, Math.round(Number(sk.baseline) || 0))}${sk.targetCount ? ` · target ${sk.targetCount} a day` : ""}`
                       : `${sk.status} · ${sk.progress}% · Last trial: ${lastTrialLabel(sk.trials) || "—"}`}
                   </div>
                 </div>

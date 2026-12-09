@@ -783,6 +783,31 @@ export const ClassroomProvider = ({ children }) => {
     }));
   };
 
+  const setIepCountPlan = (studentId, goalId, { baseline, targetCount }) => {
+    setIepGoalsByStudent((prev) => {
+      const next = {
+        ...prev,
+        [studentId]: (prev[studentId] || []).map((goal) => {
+          if (goal.id !== goalId || goal.archived) return goal;
+          const updated = {
+            ...goal,
+            baseline: baseline === undefined ? goal.baseline : Math.max(0, Math.round(Number(baseline) || 0)),
+            targetCount:
+              targetCount === undefined
+                ? goal.targetCount
+                : targetCount === "" || targetCount == null
+                  ? null
+                  : Math.max(0, Math.round(Number(targetCount) || 0)),
+          };
+          if (persistLive) upsertIepGoal(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
+          return updated;
+        }),
+      };
+      iepGoalsRef.current = next;
+      return next;
+    });
+  };
+
   const setIepMastery = (studentId, goalId, mastery) => {
     setIepGoalsByStudent((prev) => ({
       ...prev,
@@ -1133,7 +1158,7 @@ export const ClassroomProvider = ({ children }) => {
         slug,
         name,
         progress: 0,
-        baseline: 0,
+        baseline: frequency ? Math.max(0, Math.round(Number(options.baseline) || 0)) : 0,
         targetPercent: frequency ? 0 : 100,
         targetDate: target.toISOString().slice(0, 10),
         status: "In Progress",
@@ -1279,6 +1304,7 @@ export const ClassroomProvider = ({ children }) => {
     setSkillTarget,
     setSkillMastery,
     setIepMastery,
+    setIepCountPlan,
     addSkill,
     deleteSkill,
     deleteIepGoal,

@@ -83,6 +83,7 @@ const frequencySkillLines = (skill) => {
   const today = Math.max(0, Math.round(Number(skill.count) || 0));
   return [
     `Today: ${today} ${today === 1 ? "time" : "times"}`,
+    `Baseline: ${Math.max(0, Math.round(Number(skill.baseline) || 0))} a day`,
     `Daily average: ${countAverage(skill.history)}`,
     skill.targetCount ? `Target: ${skill.targetCount} a day` : null,
     `Status: ${skill.status || "In Progress"}`,
@@ -109,6 +110,7 @@ const frequencySummaryLines = (goal) => {
     goal.reviewDate ? `Review: ${longDate(goal.reviewDate)}` : null,
     (goal.accommodations || []).length ? `Accommodations: ${goal.accommodations.join(", ")}` : null,
     `Today: ${today} ${today === 1 ? "time" : "times"}`,
+    `Baseline: ${Math.max(0, Math.round(Number(goal.baseline) || 0))} a day`,
     `Daily average: ${countAverage(goal.history)}`,
     goal.targetCount
       ? `Target: ${goal.targetCount} a day${goal.targetDate ? ` by ${longDate(goal.targetDate)}` : ""}`

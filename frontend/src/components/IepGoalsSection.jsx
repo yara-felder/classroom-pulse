@@ -9,6 +9,17 @@ import {
   LineChart as LineChartIcon,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { ArchiveGoalButton, ArchivedGoalRow, GoalListToggle } from "@/components/goals/GoalArchive";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -53,7 +64,10 @@ const statusMeta = {
 const deriveGoalStatus = deriveIepStatus;
 
 const IepGoalCard = ({ studentId, student, goal }) => {
-  const { logIepTrial, logIepCount, setIepMastery, setIepArchived, canArchiveGoal, logs } = useClassroom();
+  const { logIepTrial, logIepCount, setIepMastery, setIepArchived, setIepCountPlan, canArchiveGoal, can, logs } = useClassroom();
+  const [planOpen, setPlanOpen] = useState(false);
+  const [countBaseline, setCountBaseline] = useState(goal.baseline ?? 0);
+  const [countTarget, setCountTarget] = useState(goal.targetCount ?? "");
   const frequency = isFrequencyGoal(goal);
   const status = useMemo(() => deriveGoalStatus(goal), [goal]);
   const meta = statusMeta[status] || statusMeta["In Progress"];
@@ -175,18 +189,72 @@ const IepGoalCard = ({ studentId, student, goal }) => {
       )}
 
       {frequency ? (
+        <>
         <FrequencyPanel
           testidPrefix={`iep-goal-${goal.id}`}
           count={goal.count}
+          baseline={goal.baseline}
           targetCount={goal.targetCount}
           history={goal.history}
           color={meta.trend}
+          onEditTarget={can("edit_goals") ? () => {
+            setCountBaseline(goal.baseline ?? 0);
+            setCountTarget(goal.targetCount ?? "");
+            setPlanOpen(true);
+          } : null}
           onChange={(delta) => {
             logIepCount(studentId, goal.id, delta);
             if (delta > 0) toast.success(`Counted +1 — ${goal.description.slice(0, 40)}${goal.description.length > 40 ? "…" : ""}`, { duration: 1200 });
           }}
           extraHeader={<PdfReportButton testid={`download-pdf-btn-iep-${goal.id}`} onExport={handleExportPdf} />}
         />
+        <Dialog open={planOpen} onOpenChange={setPlanOpen}>
+          <DialogContent data-testid={`modal-iep-count-plan-${goal.id}`} className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle style={{ fontFamily: "Outfit" }}>Baseline & target</DialogTitle>
+              <DialogDescription>Baseline is how many times this happened at the start. The target is how many times you hope to count in a school day.</DialogDescription>
+            </DialogHeader>
+            <div className="space-y-3">
+              <div>
+                <Label htmlFor={`iep-count-baseline-${goal.id}`} className="text-xs font-semibold">Baseline (times a day)</Label>
+                <Input
+                  id={`iep-count-baseline-${goal.id}`}
+                  data-testid={`iep-count-baseline-input-${goal.id}`}
+                  type="number"
+                  min="0"
+                  value={countBaseline}
+                  onChange={(e) => setCountBaseline(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor={`iep-count-target-${goal.id}`} className="text-xs font-semibold">Daily target</Label>
+                <Input
+                  id={`iep-count-target-${goal.id}`}
+                  data-testid={`iep-count-target-input-${goal.id}`}
+                  type="number"
+                  min="0"
+                  value={countTarget}
+                  onChange={(e) => setCountTarget(e.target.value)}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setPlanOpen(false)}>Cancel</Button>
+              <Button
+                data-testid={`save-iep-count-plan-${goal.id}`}
+                className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                onClick={() => {
+                  setIepCountPlan(studentId, goal.id, { baseline: countBaseline, targetCount: countTarget });
+                  toast.success("Baseline and target updated");
+                  setPlanOpen(false);
+                }}
+              >
+                Save
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        </>
       ) : (
       <TrialPanel
         testidPrefix={`iep-goal-${goal.id}`}

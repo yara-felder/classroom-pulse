@@ -54,6 +54,7 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
   const [accommodations, setAccommodations] = useState([]);
   const [measure, setMeasure] = useState("accuracy");
   const [targetCount, setTargetCount] = useState("");
+  const [countBaseline, setCountBaseline] = useState("");
 
   const reset = () => {
     setDescription("");
@@ -65,6 +66,7 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
     setAccommodations([]);
     setMeasure("accuracy");
     setTargetCount("");
+    setCountBaseline("");
   };
 
   const toggleAccom = (a) => {
@@ -80,7 +82,7 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
     addIepGoal(student.id, {
       description: description.trim(),
       domain,
-      baseline: frequency ? null : Number(baseline) || 0,
+      baseline: frequency ? Math.max(0, Math.round(Number(countBaseline) || 0)) : Number(baseline) || 0,
       targetPercent: frequency ? null : Number(targetPercent) || 100,
       targetDate,
       reviewDate,
@@ -186,19 +188,35 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
           </div>
 
           {measure === "frequency" ? (
-            <div>
-              <Label htmlFor="iep-target-count" className="text-xs font-semibold">
-                Daily target (optional)
-              </Label>
-              <Input
-                id="iep-target-count"
-                data-testid="iep-goal-target-count-input"
-                type="number"
-                min="0"
-                placeholder="e.g. 5"
-                value={targetCount}
-                onChange={(e) => setTargetCount(e.target.value)}
-              />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label htmlFor="iep-count-baseline" className="text-xs font-semibold">
+                  Baseline (times a day)
+                </Label>
+                <Input
+                  id="iep-count-baseline"
+                  data-testid="iep-goal-count-baseline-input"
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 8"
+                  value={countBaseline}
+                  onChange={(e) => setCountBaseline(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label htmlFor="iep-target-count" className="text-xs font-semibold">
+                  Daily target (optional)
+                </Label>
+                <Input
+                  id="iep-target-count"
+                  data-testid="iep-goal-target-count-input"
+                  type="number"
+                  min="0"
+                  placeholder="e.g. 5"
+                  value={targetCount}
+                  onChange={(e) => setTargetCount(e.target.value)}
+                />
+              </div>
             </div>
           ) : (
           <div className="grid grid-cols-2 gap-3">
