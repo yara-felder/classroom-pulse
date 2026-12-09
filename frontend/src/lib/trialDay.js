@@ -28,9 +28,10 @@ export const parseStoredTrials = (raw) => {
       measure,
       count: measure === "frequency" ? wholeCount(raw.count) : 0,
       targetCount: raw.targetCount == null || raw.targetCount === "" ? null : wholeCount(raw.targetCount),
+      archived: raw.archived === true,
     };
   }
-  return { date: "", slots: normalizeSlots(raw), measure: "accuracy", count: 0, targetCount: null };
+  return { date: "", slots: normalizeSlots(raw), measure: "accuracy", count: 0, targetCount: null, archived: false };
 };
 
 export const storedTrials = (slots, date, extra = {}) => {
@@ -43,10 +44,15 @@ export const storedTrials = (slots, date, extra = {}) => {
     payload.count = wholeCount(extra.count);
     if (extra.targetCount != null && extra.targetCount !== "") payload.targetCount = wholeCount(extra.targetCount);
   }
+  if (extra.archived) payload.archived = true;
   return payload;
 };
 
 export const isFrequencyGoal = (goal) => goal?.measure === "frequency";
+
+export const isArchivedGoal = (goal) => goal?.archived === true;
+
+export const activeGoals = (goals) => (goals || []).filter((goal) => !isArchivedGoal(goal));
 
 export const latestHistoryDay = (history) =>
   (history || []).reduce((latest, point) => {

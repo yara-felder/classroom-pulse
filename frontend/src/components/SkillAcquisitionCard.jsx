@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   TrendingUp,
   AlertTriangle,
-  Trash2,
   } from "lucide-react";
 import confetti from "canvas-confetti";
 import { generateGoalReportPDF } from "@/lib/goalReportPdf";
@@ -21,16 +20,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ArchiveGoalButton, ArchivedGoalRow, GoalListToggle } from "@/components/goals/GoalArchive";
+import { isArchivedGoal } from "@/lib/trialDay";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
@@ -169,9 +160,8 @@ const BaselineTargetDialog = ({ open, onOpenChange, skill, studentId }) => {
 };
 
 const SkillRow = ({ skill, studentId, student, onMastery }) => {
-  const { logTrial, logSkillCount, setSkillMastery, setSkillTarget, deleteSkill, canDeleteGoal, logs, can } = useClassroom();
+  const { logTrial, logSkillCount, setSkillMastery, setSkillTarget, setSkillArchived, canArchiveGoal, logs, can } = useClassroom();
   const [targetOpen, setTargetOpen] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [countTarget, setCountTarget] = useState(skill.targetCount ?? "");
   const frequency = isFrequencyGoal(skill);
   const prevStatus = useRef(skill.status);
@@ -256,16 +246,15 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          {canDeleteGoal(student) && (
-            <button
-              type="button"
-              data-testid={`delete-skill-${skill.id}`}
-              aria-label={`Delete ${skill.name}`}
-              onClick={() => setConfirmDelete(true)}
-              className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+          {canArchiveGoal(student) && (
+            <ArchiveGoalButton
+              label={skill.name}
+              testid={`archive-skill-${skill.id}`}
+              onClick={() => {
+                setSkillArchived(studentId, skill.id, true);
+                toast.success(`Archived ${skill.name}`);
+              }}
+            />
           )}
           <Badge
             data-testid={`skill-status-${skill.id}`}
@@ -358,38 +347,17 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
         studentId={studentId}
       />
       )}
-
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent data-testid={`delete-skill-dialog-${skill.id}`}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this skill goal?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {skill.name} will come off this profile, including today's tally and its history.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid={`delete-skill-cancel-${skill.id}`}>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              data-testid={`delete-skill-confirm-${skill.id}`}
-              className="bg-rose-600 hover:bg-rose-700"
-              onClick={() => {
-                deleteSkill(studentId, skill.id);
-                toast.success(`Removed ${skill.name}`);
-              }}
-            >
-              Remove goal
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 };
 
 export const SkillAcquisitionCard = ({ studentId }) => {
-  const { skillsByStudent, addSkill, students, can } = useClassroom();
+  const { skillsByStudent, addSkill, students, can, setSkillArchived, deleteSkill, canArchiveGoal, canDeleteGoal } = useClassroom();
   const skills = skillsByStudent[studentId] || [];
+  const active = skills.filter((skill) => !isArchivedGoal(skill));
+  const archived = skills.filter((skill) => isArchivedGoal(skill));
   const student = students.find((s) => s.id === studentId);
+  const [view, setView] = useState("active");
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState("");
   const [measure, setMeasure] = useState("accuracy");
@@ -439,6 +407,9 @@ export const SkillAcquisitionCard = ({ studentId }) => {
           <p className="text-xs text-slate-500 mt-1">
             Accuracy goals use Ind, Pmt, and N/A. Count goals tally how often something happens today.
           </p>
+          <div className="mt-2">
+            <GoalListToggle view={view} onView={setView} archivedCount={archived.length} testid="skill-goal-view" />
+          </div>
         </div>
         {can("edit_goals") && (
         <button
@@ -454,18 +425,41 @@ export const SkillAcquisitionCard = ({ studentId }) => {
       </header>
 
       <div className="space-y-3">
-        {skills.length === 0 && (
+        {view === "active" && active.length === 0 && (
           <p className="text-sm text-slate-400 italic text-center py-6">
             No active skill goals yet. Add one to get started.
           </p>
         )}
-        {skills.map((s) => (
+        {view === "archived" && archived.length === 0 && (
+          <p className="text-sm text-slate-400 italic text-center py-6" data-testid="skill-archive-empty">
+            No archived skill goals.
+          </p>
+        )}
+        {view === "active" && active.map((s) => (
           <SkillRow
             key={s.id}
             skill={s}
             studentId={studentId}
             student={student}
             onMastery={handleMastery}
+          />
+        ))}
+        {view === "archived" && archived.map((skill) => (
+          <ArchivedGoalRow
+            key={skill.id}
+            testid={`archived-skill-${skill.id}`}
+            title={skill.name}
+            detail={isFrequencyGoal(skill) ? "Archived count goal" : "Archived accuracy goal"}
+            canRestore={canArchiveGoal(student)}
+            canDelete={canDeleteGoal(student)}
+            onRestore={() => {
+              setSkillArchived(studentId, skill.id, false);
+              toast.success(`Restored ${skill.name}`);
+            }}
+            onDelete={() => {
+              deleteSkill(studentId, skill.id);
+              toast.success(`Deleted ${skill.name}`);
+            }}
           />
         ))}
       </div>

@@ -33,7 +33,7 @@ import { PdfExportDialog } from "@/components/dialogs/PdfExportDialog";
 import { currentWeekdays } from "@/lib/weekDates";
 import { logCalendarDate, schoolCalendarDate, studentDay, weekdayBounds } from "@/lib/pointCycle";
 import { lastTrialLabel } from "@/lib/goalSummaries";
-import { isFrequencyGoal } from "@/lib/trialDay";
+import { activeGoals, isFrequencyGoal } from "@/lib/trialDay";
 import { stampFerpa } from "@/lib/ferpa";
 import { RecentMoments } from "@/components/RecentMoments";
 
@@ -62,7 +62,7 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
   const studentLogs = logs.filter((l) => l.studentId === student.id);
   const weekData = getStudentWeek(student, studentLogs);
   const range = weekRangeLabel();
-  const studentSkills = skillsByStudent[student.id] || [];
+  const studentSkills = activeGoals(skillsByStudent[student.id]);
   const positiveCount = weekData.reduce((s, d) => s + d.positive, 0);
   const supportCount = weekData.reduce((s, d) => s + d.support, 0);
   const week = weekdayBounds(0);

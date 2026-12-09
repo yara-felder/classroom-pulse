@@ -1,4 +1,5 @@
 import { deriveIepStatus } from "@/lib/goalSummaries";
+import { activeGoals } from "@/lib/trialDay";
 
 export const isInDigest = (l) => l.includeInDigest === true;
 
@@ -22,8 +23,8 @@ export const buildDigestSnapshot = ({ student, logs, skills, iepGoals, sentIds, 
   const queued = weekLogs.filter(isInDigest).map((l) => (l.notePrivate ? { ...l, note: "", context: {} } : { ...l, context: {} }));
   const hasPlan = !!(student.iep || student.plan504);
   const mastered = [
-    ...(skills || []).filter((sk) => sk.status === "Mastered").map((sk) => ({ id: sk.id, name: sk.name, kind: "Skill" })),
-    ...(hasPlan ? iepGoals || [] : [])
+    ...activeGoals(skills).filter((sk) => sk.status === "Mastered").map((sk) => ({ id: sk.id, name: sk.name, kind: "Skill" })),
+    ...(hasPlan ? activeGoals(iepGoals) : [])
       .filter((g) => deriveIepStatus(g) === "Mastered")
       .map((g) => ({ id: g.id, name: g.description, kind: g.planType || "IEP" })),
   ];

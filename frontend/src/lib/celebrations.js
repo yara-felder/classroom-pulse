@@ -1,6 +1,7 @@
 import { deriveIepStatus } from "@/lib/goalSummaries";
 import { DEFAULT_MASTERY, computeMasteryStreak } from "@/components/goals/mastery";
 import { loggedRange } from "@/lib/pointCycle";
+import { activeGoals, isArchivedGoal } from "@/lib/trialDay";
 
 export const STATUS_GROUPS = [
   { id: "thriving", label: "Thriving & Growing", hint: "Demonstrating consistent positive skills and independence", tone: "emerald" },
@@ -23,13 +24,14 @@ const goalStable = (item, status) => {
 
 export const studentStatusGroup = (student, skills, iepGoals, logs, bounds) => {
   const hasPlan = !!(student.iep || student.plan504);
-  const goals = hasPlan ? iepGoals || [] : [];
+  const goals = hasPlan ? activeGoals(iepGoals) : [];
+  const activeSkills = activeGoals(skills);
   const { positive, support } = loggedRange([student], logs, bounds.start, bounds.end);
   const iepNeedsStrategy = goals.some((g) => deriveIepStatus(g) === "Needs Support");
   if (support >= 3 || iepNeedsStrategy) return "focus";
   const ratio = positive + support === 0 ? 0 : positive / (positive + support);
   const stable =
-    (skills || []).every((sk) => goalStable(sk, sk.status)) &&
+    activeSkills.every((sk) => goalStable(sk, sk.status)) &&
     goals.every((g) => goalStable(g, deriveIepStatus(g)));
   return ratio >= 0.8 && stable ? "thriving" : "building";
 };
@@ -45,7 +47,7 @@ const consecutiveGrowth = (history) => {
 };
 
 const goalItems = (student, item, name) => {
-  if (item.measure === "frequency") return [];
+  if (isArchivedGoal(item) || item.measure === "frequency") return [];
   const out = [];
   const hist = (item.history || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   const latest = hist[hist.length - 1];

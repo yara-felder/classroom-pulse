@@ -79,7 +79,7 @@ export const PdfExportDialog = ({ open, onOpenChange, student, onExport }) => {
     const today = new Date();
     const todayInRange = today >= s && today <= e;
     const tr = todayInRange
-      ? (skillsByStudent[student.id] || []).reduce(
+      ? (skillsByStudent[student.id] || []).filter((sk) => !sk.archived).reduce(
           (sum, sk) => sum + (sk.trials || []).filter((t) => t !== null).length,
           0
         )

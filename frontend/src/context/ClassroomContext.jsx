@@ -302,7 +302,7 @@ export const ClassroomProvider = ({ children }) => {
     Object.entries(after || {}).forEach(([studentId, list]) => {
       (list || []).forEach((record) => {
         const prev = (before?.[studentId] || []).find((item) => item.id === record.id);
-        if (prev && prev !== record) save(record, studentId, authUser.id).catch(catchPersist);
+        if (prev && prev !== record) save(record, studentId, record.ownerId || authUser.id).catch(catchPersist);
       });
     });
   };
@@ -724,15 +724,18 @@ export const ClassroomProvider = ({ children }) => {
     );
   };
 
+  const ownerFor = (studentId, record) =>
+    record?.ownerId || studentsRef.current.find((item) => item.id === studentId)?.ownerId || ownerId;
+
   const addIepGoal = (studentId, goal) => {
     const id = nextId("iep");
-    const row = { id, trials: [null, null, null, null, null], history: [], ...goal };
+    const row = { id, trials: [null, null, null, null, null], history: [], ownerId: ownerFor(studentId), ...goal };
     setIepGoalsByStudent((prev) => {
       const goals = { ...prev, [studentId]: [...(prev[studentId] || []), row] };
       iepGoalsRef.current = goals;
       return goals;
     });
-    if (persistLive) upsertIepGoal(row, studentId, ownerId).catch(catchPersist);
+    if (persistLive) upsertIepGoal(row, studentId, row.ownerId).catch(catchPersist);
   };
 
   const logIepTrial = (studentId, goalId, trialIdx, level) => {
@@ -740,9 +743,9 @@ export const ClassroomProvider = ({ children }) => {
     setIepGoalsByStudent((prev) => {
       const list = prev[studentId] || [];
       const next = list.map((g) => {
-        if (g.id !== goalId) return g;
+        if (g.id !== goalId || g.archived) return g;
         const { record: updated } = withTodayTrial(g, trialIdx, level);
-        if (persistLive) upsertIepGoal(updated, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertIepGoal(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
         return updated;
       });
       const goals = { ...prev, [studentId]: next };
@@ -756,9 +759,9 @@ export const ClassroomProvider = ({ children }) => {
     setIepGoalsByStudent((prev) => {
       const list = prev[studentId] || [];
       const next = list.map((goal) => {
-        if (goal.id !== goalId) return goal;
+        if (goal.id !== goalId || goal.archived) return goal;
         const updated = withTodayCount(goal, delta);
-        if (persistLive) upsertIepGoal(updated, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertIepGoal(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
         return updated;
       });
       const goals = { ...prev, [studentId]: next };
@@ -771,10 +774,10 @@ export const ClassroomProvider = ({ children }) => {
     setSkillsByStudent((prev) => ({
       ...prev,
       [studentId]: (prev[studentId] || []).map((sk) => {
-        if (sk.id !== skillId) return sk;
+        if (sk.id !== skillId || sk.archived) return sk;
         const nextSk = { ...sk, mastery };
         const withStatus = { ...nextSk, status: deriveStatus(nextSk) };
-        if (persistLive) upsertSkill(withStatus, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertSkill(withStatus, studentId, ownerFor(studentId, withStatus)).catch(catchPersist);
         return withStatus;
       }),
     }));
@@ -784,9 +787,9 @@ export const ClassroomProvider = ({ children }) => {
     setIepGoalsByStudent((prev) => ({
       ...prev,
       [studentId]: (prev[studentId] || []).map((g) => {
-        if (g.id !== goalId) return g;
+        if (g.id !== goalId || g.archived) return g;
         const updated = { ...g, mastery };
-        if (persistLive) upsertIepGoal(updated, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertIepGoal(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
         return updated;
       }),
     }));
@@ -960,9 +963,9 @@ export const ClassroomProvider = ({ children }) => {
     setSkillsByStudent((prev) => {
       const next = { ...prev };
       next[studentId] = (prev[studentId] || []).map((sk) => {
-        if (sk.id !== skillId) return sk;
+        if (sk.id !== skillId || sk.archived) return sk;
         const updated = applyPromptToSkill(sk, level);
-        if (persistLive) upsertSkill(updated, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertSkill(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
         return updated;
       });
       return next;
@@ -974,7 +977,7 @@ export const ClassroomProvider = ({ children }) => {
     setSkillsByStudent((prev) => {
       const next = { ...prev };
       next[studentId] = (prev[studentId] || []).map((sk) => {
-        if (sk.id !== skillId) return sk;
+        if (sk.id !== skillId || sk.archived) return sk;
         const { record: rolled, todayScore } = withTodayTrial(sk, trialIdx, level);
         let progress = sk.progress;
         const marked = [...rolled.trials].reverse().find(Boolean);
@@ -984,7 +987,7 @@ export const ClassroomProvider = ({ children }) => {
         if (trend.length > 0 && todayScore != null) trend[trend.length - 1] = progress;
         const nextSk = { ...rolled, progress, lastPrompt, trend };
         nextSk.status = deriveStatus(nextSk);
-        if (persistLive) upsertSkill(nextSk, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertSkill(nextSk, studentId, ownerFor(studentId, nextSk)).catch(catchPersist);
         return nextSk;
       });
       skillsRef.current = next;
@@ -1092,7 +1095,7 @@ export const ClassroomProvider = ({ children }) => {
     setSkillsByStudent((prev) => {
       const next = { ...prev };
       next[studentId] = (prev[studentId] || []).map((sk) => {
-        if (sk.id !== skillId) return sk;
+        if (sk.id !== skillId || sk.archived) return sk;
         const updated = {
           ...sk,
           baseline: baseline != null && baseline !== "" ? Number(baseline) : sk.baseline,
@@ -1106,7 +1109,7 @@ export const ClassroomProvider = ({ children }) => {
                 ? null
                 : Math.max(0, Math.round(Number(targetCount) || 0)),
         };
-        if (persistLive) upsertSkill(updated, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertSkill(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
         return updated;
       });
       skillsRef.current = next;
@@ -1140,23 +1143,63 @@ export const ClassroomProvider = ({ children }) => {
         measure: frequency ? "frequency" : "accuracy",
         count: 0,
         targetCount: frequency ? targetCount : null,
+        ownerId: ownerFor(studentId),
       };
       next[studentId] = [...(prev[studentId] || []), skill];
       skillsRef.current = next;
-      if (persistLive) upsertSkill(skill, studentId, ownerId).catch(catchPersist);
+      if (persistLive) upsertSkill(skill, studentId, skill.ownerId).catch(catchPersist);
       return next;
     });
   };
 
+  const canArchiveGoal = (student) => can("edit_goals") && !!student;
+
   const canDeleteGoal = (student) => {
-    if (!can("edit_goals") || !student) return false;
+    if (!canArchiveGoal(student)) return false;
     if (role === "case_manager" && isAssignedCaseload(student)) return false;
     return true;
+  };
+
+  const setSkillArchived = (studentId, skillId, archived) => {
+    const student = studentsRef.current.find((item) => item.id === studentId);
+    if (!canArchiveGoal(student)) return;
+    setSkillsByStudent((prev) => {
+      const next = {
+        ...prev,
+        [studentId]: (prev[studentId] || []).map((skill) => {
+          if (skill.id !== skillId) return skill;
+          const updated = { ...skill, archived: !!archived };
+          if (persistLive) upsertSkill(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
+          return updated;
+        }),
+      };
+      skillsRef.current = next;
+      return next;
+    });
+  };
+
+  const setIepArchived = (studentId, goalId, archived) => {
+    const student = studentsRef.current.find((item) => item.id === studentId);
+    if (!canArchiveGoal(student)) return;
+    setIepGoalsByStudent((prev) => {
+      const next = {
+        ...prev,
+        [studentId]: (prev[studentId] || []).map((goal) => {
+          if (goal.id !== goalId) return goal;
+          const updated = { ...goal, archived: !!archived };
+          if (persistLive) upsertIepGoal(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
+          return updated;
+        }),
+      };
+      iepGoalsRef.current = next;
+      return next;
+    });
   };
 
   const deleteSkill = (studentId, skillId) => {
     const student = studentsRef.current.find((item) => item.id === studentId);
     if (!canDeleteGoal(student)) return;
+    const current = (skillsRef.current[studentId] || []).find((skill) => skill.id === skillId);
     setSkillsByStudent((prev) => {
       const next = {
         ...prev,
@@ -1165,12 +1208,13 @@ export const ClassroomProvider = ({ children }) => {
       skillsRef.current = next;
       return next;
     });
-    if (persistLive) deleteSkillRow(skillId, ownerId).catch(catchPersist);
+    if (persistLive) deleteSkillRow(skillId, current?.ownerId || ownerId).catch(catchPersist);
   };
 
   const deleteIepGoal = (studentId, goalId) => {
     const student = studentsRef.current.find((item) => item.id === studentId);
     if (!canDeleteGoal(student)) return;
+    const current = (iepGoalsRef.current[studentId] || []).find((goal) => goal.id === goalId);
     setIepGoalsByStudent((prev) => {
       const next = {
         ...prev,
@@ -1179,7 +1223,7 @@ export const ClassroomProvider = ({ children }) => {
       iepGoalsRef.current = next;
       return next;
     });
-    if (persistLive) deleteIepGoalRow(goalId, ownerId).catch(catchPersist);
+    if (persistLive) deleteIepGoalRow(goalId, current?.ownerId || ownerId).catch(catchPersist);
   };
 
   const logSkillCount = (studentId, skillId, delta) => {
@@ -1187,9 +1231,9 @@ export const ClassroomProvider = ({ children }) => {
     setSkillsByStudent((prev) => {
       const next = { ...prev };
       next[studentId] = (prev[studentId] || []).map((skill) => {
-        if (skill.id !== skillId) return skill;
+        if (skill.id !== skillId || skill.archived) return skill;
         const updated = { ...withTodayCount(skill, delta), status: "In Progress" };
-        if (persistLive) upsertSkill(updated, studentId, ownerId).catch(catchPersist);
+        if (persistLive) upsertSkill(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
         return updated;
       });
       skillsRef.current = next;
@@ -1238,6 +1282,9 @@ export const ClassroomProvider = ({ children }) => {
     addSkill,
     deleteSkill,
     deleteIepGoal,
+    setSkillArchived,
+    setIepArchived,
+    canArchiveGoal,
     canDeleteGoal,
     addStudent,
     updateStudent,

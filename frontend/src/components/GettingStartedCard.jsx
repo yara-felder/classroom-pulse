@@ -80,9 +80,9 @@ export const GettingStartedCard = ({ periodStudents }) => {
     support: () =>
       guideTo("/", { selector: '[data-testid^="needs-support-btn-"]', hint: "Tap here when a student needs support." }),
     iep: () => {
-      const withSkill = periodStudents.find((st) => (skillsByStudent[st.id] || []).length > 0);
+      const withSkill = periodStudents.find((st) => (skillsByStudent[st.id] || []).some((sk) => !sk.archived && sk.measure !== "frequency"));
       if (withSkill) {
-        const skill = skillsByStudent[withSkill.id][0];
+        const skill = (skillsByStudent[withSkill.id] || []).find((sk) => !sk.archived && sk.measure !== "frequency");
         guideTo("/", {
           pre: `[data-testid="student-detail-trigger-${withSkill.id}"]`,
           selector: `[data-testid="skill-${skill.id}-slot-1"]`,
@@ -90,9 +90,9 @@ export const GettingStartedCard = ({ periodStudents }) => {
         });
         return;
       }
-      const withPlan = periodStudents.find((st) => (iepGoalsByStudent[st.id] || []).length > 0);
+      const withPlan = periodStudents.find((st) => (iepGoalsByStudent[st.id] || []).some((goal) => !goal.archived && goal.measure !== "frequency"));
       if (withPlan) {
-        const goal = iepGoalsByStudent[withPlan.id][0];
+        const goal = (iepGoalsByStudent[withPlan.id] || []).find((item) => !item.archived && item.measure !== "frequency");
         guideTo("/", {
           pre: `[data-testid="student-detail-trigger-${withPlan.id}"]`,
           selector: `[data-testid="iep-goal-${goal.id}-slot-1"]`,

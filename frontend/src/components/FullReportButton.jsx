@@ -10,6 +10,7 @@ import {
   deriveIepStatus,
   pdfFilename,
 } from "@/lib/goalSummaries";
+import { activeGoals } from "@/lib/trialDay";
 
 export const FullReportButton = ({ student, ensureOverview }) => {
   const { skillsByStudent, iepGoalsByStudent, logs, can } = useClassroom();
@@ -19,8 +20,8 @@ export const FullReportButton = ({ student, ensureOverview }) => {
   const handleExport = async () => {
     await ensureOverview();
     const hasPlan = !!(student.iep || student.plan504);
-    const goals = hasPlan ? iepGoalsByStudent[student.id] || [] : [];
-    const skills = skillsByStudent[student.id] || [];
+    const goals = hasPlan ? activeGoals(iepGoalsByStudent[student.id]) : [];
+    const skills = activeGoals(skillsByStudent[student.id]);
     const items = [
       ...goals.map((g) => ({
         sectionLabel: `${g.planType || "IEP"} Goal · ${g.domain || "General"}`,

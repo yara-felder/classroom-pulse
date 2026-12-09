@@ -98,7 +98,7 @@ export const EditStudentDialog = ({ open, onOpenChange, student }) => {
     setGuardianName(student.guardianName || "");
     setGuardianEmail(student.guardianEmail || "");
     setParentDigestEnabled(student.parentDigestEnabled !== false);
-    const currentSkills = (skillsByStudent[student.id] || []).map((sk) => sk.name);
+    const currentSkills = (skillsByStudent[student.id] || []).filter((sk) => !sk.archived).map((sk) => sk.name);
     setSelectedSkills(currentSkills);
     // Any current-skill name not in the preset library becomes an inline custom row
     const extras = currentSkills.filter(
@@ -164,7 +164,7 @@ export const EditStudentDialog = ({ open, onOpenChange, student }) => {
       plan504,
       periodIds,
     });
-    const existing = (skillsByStudent[student.id] || []).map((sk) => sk.name);
+    const existing = (skillsByStudent[student.id] || []).filter((sk) => !sk.archived).map((sk) => sk.name);
     selectedSkills.forEach((n) => {
       if (!existing.includes(n)) addSkill(student.id, n);
     });

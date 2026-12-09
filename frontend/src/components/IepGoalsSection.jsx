@@ -7,26 +7,16 @@ import {
   TrendingUp,
   CalendarDays,
   LineChart as LineChartIcon,
-  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ArchiveGoalButton, ArchivedGoalRow, GoalListToggle } from "@/components/goals/GoalArchive";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
 import { AddIepGoalDialog } from "@/components/dialogs/AddIepGoalDialog";
 import { TrialPanel, summarizeTrials } from "@/components/goals/TrialPanel";
 import { FrequencyPanel } from "@/components/goals/FrequencyPanel";
-import { isFrequencyGoal } from "@/lib/trialDay";
+import { isArchivedGoal, isFrequencyGoal } from "@/lib/trialDay";
 import { DEFAULT_MASTERY } from "@/components/goals/mastery";
 import { dayWord } from "@/components/goals/MasteryCriteria";
 import { generateGoalReportPDF } from "@/lib/goalReportPdf";
@@ -63,8 +53,7 @@ const statusMeta = {
 const deriveGoalStatus = deriveIepStatus;
 
 const IepGoalCard = ({ studentId, student, goal }) => {
-  const { logIepTrial, logIepCount, setIepMastery, deleteIepGoal, canDeleteGoal, logs } = useClassroom();
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { logIepTrial, logIepCount, setIepMastery, setIepArchived, canArchiveGoal, logs } = useClassroom();
   const frequency = isFrequencyGoal(goal);
   const status = useMemo(() => deriveGoalStatus(goal), [goal]);
   const meta = statusMeta[status] || statusMeta["In Progress"];
@@ -128,16 +117,15 @@ const IepGoalCard = ({ studentId, student, goal }) => {
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
-          {canDeleteGoal(student) && (
-            <button
-              type="button"
-              data-testid={`delete-iep-goal-${goal.id}`}
-              aria-label={`Delete ${goal.description}`}
-              onClick={() => setConfirmDelete(true)}
-              className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 inline-flex items-center justify-center"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+          {canArchiveGoal(student) && (
+            <ArchiveGoalButton
+              label={goal.description}
+              testid={`archive-iep-goal-${goal.id}`}
+              onClick={() => {
+                setIepArchived(studentId, goal.id, true);
+                toast.success("Archived the goal");
+              }}
+            />
           )}
           <Badge
             data-testid={`iep-goal-status-${goal.id}`}
@@ -219,38 +207,17 @@ const IepGoalCard = ({ studentId, student, goal }) => {
         }}
       />
       )}
-
-      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent data-testid={`delete-iep-goal-dialog-${goal.id}`}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this goal?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This {goal.planType || "IEP"} goal will come off the profile, including today's tally and its history.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid={`delete-iep-goal-cancel-${goal.id}`}>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              data-testid={`delete-iep-goal-confirm-${goal.id}`}
-              className="bg-rose-600 hover:bg-rose-700"
-              onClick={() => {
-                deleteIepGoal(studentId, goal.id);
-                toast.success("Removed the goal");
-              }}
-            >
-              Remove goal
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 };
 
 export const IepGoalsSection = ({ student }) => {
-  const { iepGoalsByStudent, can } = useClassroom();
+  const { iepGoalsByStudent, can, setIepArchived, deleteIepGoal, canArchiveGoal, canDeleteGoal } = useClassroom();
   const [addOpen, setAddOpen] = useState(false);
+  const [view, setView] = useState("active");
   const goals = iepGoalsByStudent[student.id] || [];
+  const active = goals.filter((goal) => !isArchivedGoal(goal));
+  const archived = goals.filter((goal) => isArchivedGoal(goal));
   const primaryPlanType = student.iep ? "IEP" : "504";
 
   return (
@@ -273,6 +240,9 @@ export const IepGoalsSection = ({ student }) => {
           <p className="text-xs text-slate-500 mt-1">
             Accuracy goals use Ind, Pmt, and N/A. Count goals tally how often something happens today.
           </p>
+          <div className="mt-2">
+            <GoalListToggle view={view} onView={setView} archivedCount={archived.length} testid="iep-goal-view" />
+          </div>
         </div>
         {can("edit_goals") && (
         <button
@@ -288,13 +258,36 @@ export const IepGoalsSection = ({ student }) => {
       </header>
 
       <div className="space-y-3">
-        {goals.length === 0 && (
+        {view === "active" && active.length === 0 && (
           <p className="text-sm text-slate-400 italic text-center py-6">
             No plan goals yet. Add one to start logging trials directly.
           </p>
         )}
-        {goals.map((goal) => (
+        {view === "archived" && archived.length === 0 && (
+          <p className="text-sm text-slate-400 italic text-center py-6" data-testid="iep-archive-empty">
+            No archived goals.
+          </p>
+        )}
+        {view === "active" && active.map((goal) => (
           <IepGoalCard key={goal.id} studentId={student.id} student={student} goal={goal} />
+        ))}
+        {view === "archived" && archived.map((goal) => (
+          <ArchivedGoalRow
+            key={goal.id}
+            testid={`archived-iep-goal-${goal.id}`}
+            title={goal.description}
+            detail={`Archived ${goal.planType || "IEP"} goal${isFrequencyGoal(goal) ? " · count" : ""}`}
+            canRestore={canArchiveGoal(student)}
+            canDelete={canDeleteGoal(student)}
+            onRestore={() => {
+              setIepArchived(student.id, goal.id, false);
+              toast.success("Restored the goal");
+            }}
+            onDelete={() => {
+              deleteIepGoal(student.id, goal.id);
+              toast.success("Deleted the goal");
+            }}
+          />
         ))}
       </div>
 
