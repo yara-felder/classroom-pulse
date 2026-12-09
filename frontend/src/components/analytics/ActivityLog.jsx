@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Pencil, Trash2 } from "lucide-react";
+import { Lock, Pencil, Trash2 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useClassroom } from "@/context/ClassroomContext";
 import { PositiveDialog } from "@/components/dialogs/PositiveDialog";
@@ -200,6 +200,16 @@ export const ActivityLog = ({ students }) => {
                       <span className="text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
                         {timeBlockLabel(log.timestamp)}
                       </span>
+                      {log.notePrivate && (
+                        <span
+                          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-violet-100 text-violet-700"
+                          data-testid={`activity-log-private-${log.id}`}
+                          title="Private reflection"
+                          aria-label="Private reflection"
+                        >
+                          <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500 mt-1" data-testid={`activity-log-when-${log.id}`}>
                       {formatLogDate(log.timestamp)} · {formatLogTime(log.timestamp)}
@@ -212,7 +222,7 @@ export const ActivityLog = ({ students }) => {
                     )}
                     {note && (
                       <p className="text-xs text-slate-500 mt-1" data-testid={`activity-log-note-${log.id}`}>
-                        {note}{log.notePrivate ? " (private)" : ""}
+                        {note}
                       </p>
                     )}
                   </div>
