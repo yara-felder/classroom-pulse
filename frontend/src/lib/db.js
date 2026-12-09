@@ -269,7 +269,13 @@ export async function loadClassroom(ownerId) {
   if (assignedIds.length > 0) {
     const [assignedStudentsRes, assignedLogsRes, assignedSkillsRes, assignedIepRes, directoryRes] = await Promise.all([
       supabase.from("students").select("*").in("id", assignedIds),
-      supabase.from("behavior_logs").select("*").in("student_id", assignedIds).eq("note_private", false).order("timestamp", { ascending: false }),
+      supabase
+        .from("behavior_logs")
+        .select("*")
+        .in("student_id", assignedIds)
+        .or("note_private.eq.false,note_private.is.null")
+        .order("timestamp", { ascending: false })
+        .limit(2000),
       supabase.from("skill_goals").select("*").in("student_id", assignedIds),
       supabase.from("iep_goals").select("*").in("student_id", assignedIds),
       supabase.rpc("school_directory"),

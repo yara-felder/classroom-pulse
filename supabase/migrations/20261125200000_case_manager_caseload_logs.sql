@@ -38,7 +38,7 @@ grant execute on function public.assigned_caseload_student(uuid) to authenticate
 drop policy if exists logs_caseload_select on public.behavior_logs;
 create policy logs_caseload_select on public.behavior_logs
   for select using (
-    note_private = false
+    coalesce(note_private, false) = false
     and public.assigned_caseload_student(student_id)
   );
 
@@ -80,7 +80,7 @@ as $fn$
     false as note_private
   from public.behavior_logs b
   where public.assigned_caseload_student(b.student_id)
-    and b.note_private = false;
+    and coalesce(b.note_private, false) = false;
 $fn$;
 
 revoke all on function public.caseload_support_context() from public, anon, authenticated;

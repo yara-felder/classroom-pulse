@@ -463,7 +463,7 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
         </div>
 
         <div className="mt-4">
-          <RecentMoments studentId={student.id} withinWeek testid={`analytics-moments-${student.id}`} />
+          <RecentMoments studentId={student.id} testid={`analytics-moments-${student.id}`} />
         </div>
 
         <div

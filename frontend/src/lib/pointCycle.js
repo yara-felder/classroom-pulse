@@ -99,12 +99,23 @@ export const schoolNow = (now = new Date()) => {
 };
 
 export const logCalendarDate = (log) => {
+  // log_date is the school day the teacher saved. The clock time is only a fallback.
+  const stored = log?.logDate == null ? "" : String(log.logDate).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(stored)) return stored.slice(0, 10);
   const occurred = schoolCalendarDate(log?.timestamp);
   if (occurred) return occurred;
-  const created = schoolCalendarDate(log?.createdAt || log?.created_at);
-  if (created) return created;
-  const stored = log?.logDate == null ? "" : String(log.logDate).trim();
-  return /^\d{4}-\d{2}-\d{2}/.test(stored) ? stored.slice(0, 10) : "";
+  return schoolCalendarDate(log?.createdAt || log?.created_at);
+};
+
+export const shiftSchoolDay = (iso, days) => {
+  const [year, month, date] = String(iso || "").slice(0, 10).split("-").map(Number);
+  if (!year || !month || !date) return "";
+  const next = new Date(year, month - 1, date);
+  next.setDate(next.getDate() + days);
+  const y = next.getFullYear();
+  const m = String(next.getMonth() + 1).padStart(2, "0");
+  const d = String(next.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 };
 
 export const formatSchoolDay = (iso) => {

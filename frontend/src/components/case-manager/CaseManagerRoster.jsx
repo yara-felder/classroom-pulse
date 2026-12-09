@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { GraduationCap, Mail, Pencil, Plus, Search, Shield } from "lucide-react";
+import { GraduationCap, LineChart, Mail, Minus, Pencil, Plus, Search, Shield, User } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/context/AuthContext";
@@ -16,7 +16,7 @@ import {
 } from "@/lib/rbac";
 import { planLabel } from "@/lib/adminRoster";
 import { contextTags, formatLogTime } from "@/data/supportContext";
-import { formatLogDay } from "@/lib/pointCycle";
+import { formatLogDay, logCalendarDate, schoolCalendarDate, shiftSchoolDay } from "@/lib/pointCycle";
 import { timeBlockLabel } from "@/lib/schoolAnalytics";
 
 const OUTFIT = { fontFamily: "Outfit" };
@@ -52,11 +52,16 @@ export const CaseManagerRoster = () => {
     setPullout(student.id, classSection, !placed);
   };
 
-  const recentActivity = (studentId) =>
-    logs
+  const recentActivity = (studentId) => {
+    const today = schoolCalendarDate(new Date());
+    const earliest = shiftSchoolDay(today, -14);
+    return logs
       .filter((log) => log.studentId === studentId && (log.type === "positive" || log.type === "support"))
+      .filter((log) => {
+        const day = logCalendarDate(log);
+        return !day || (day >= earliest && day <= today);
+      })
       .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
-      .slice(0, 5)
       .map((log) => ({
         id: log.id,
         day: formatLogDay(log),
@@ -66,6 +71,7 @@ export const CaseManagerRoster = () => {
         kind: log.type === "positive" ? "Positive" : "Support",
         context: contextTags(log.context),
       }));
+  };
 
   return (
     <div className="pt-6 pb-4 px-4 sm:px-8 max-w-7xl mx-auto" data-testid="case-manager-roster">
@@ -153,30 +159,31 @@ export const CaseManagerRoster = () => {
                   <p className="text-[11px] font-semibold text-slate-500 mt-3" data-testid={`digest-managed-note-${student.id}`}>
                     Managed by classroom teacher
                   </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">
                     <button
                       type="button"
                       onClick={() => setProfileStudent(student)}
                       data-testid={`caseload-profile-${student.id}`}
-                      className="text-xs font-bold text-teal-700 hover:text-teal-800"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"
                     >
-                      Profile
+                      <User className="w-3.5 h-3.5" /> Profile
                     </button>
                     <button
                       type="button"
                       onClick={() => setTrendsStudent(student)}
                       data-testid={`caseload-trends-${student.id}`}
-                      className="text-xs font-bold text-teal-700 hover:text-teal-800"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"
                     >
-                      View trends
+                      <LineChart className="w-3.5 h-3.5" /> View trends
                     </button>
                     <button
                       type="button"
                       onClick={() => togglePlacement(student)}
                       disabled={!classSection}
                       data-testid={`caseload-place-${student.id}`}
-                      className="text-xs font-bold text-slate-500 hover:text-slate-800 disabled:opacity-40"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-800 disabled:opacity-40"
                     >
+                      {placed ? <Minus className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
                       {placed ? `Remove from ${periodName}` : `Add to ${periodName}`}
                     </button>
                   </div>
