@@ -2,7 +2,21 @@ import { format } from "date-fns";
 
 export const DRAFT_FIELDS = ["personalNote", "intro", "celebrations", "mastered", "support", "homeConnection"];
 
-export const DEFAULT_FOOTER = "Thanks for partnering with us. Reply to this email anytime; it goes straight to your teacher.";
+const teacherEmailOf = (value) => {
+  const email = String(value || "").trim();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "";
+};
+
+// A reply to the digest inbox does not reach the teacher. Name their email when we have it.
+export const digestFooter = (teacherEmail) => {
+  const email = teacherEmailOf(teacherEmail);
+  if (email) {
+    return `Thanks for partnering with us. Please email your teacher at ${email}. A reply to this digest does not go to them.`;
+  }
+  return "Thanks for partnering with us. Please reach your teacher through your usual school contact or email. A reply to this digest does not go to them.";
+};
+
+export const DEFAULT_FOOTER = digestFooter();
 
 // Saved drafts only hold the fields a teacher changed, so untouched sections keep updating with new logs.
 export const mergeDraft = (original, saved) => ({ ...original, ...(saved?.overrides || {}) });

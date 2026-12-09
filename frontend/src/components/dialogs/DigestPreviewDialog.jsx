@@ -14,9 +14,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
+import { useAuth } from "@/context/AuthContext";
 import { scheduleLabel, sentLabel } from "@/lib/digestSchedule";
 import { FERPA_NOTICE } from "@/lib/ferpa";
-import { DEFAULT_FOOTER, buildOriginalDraft, compileDigestHtml, diffOverrides, firstNameOf, isDraftEdited, mergeDraft, salutationFor } from "@/lib/digestDraft";
+import { buildOriginalDraft, compileDigestHtml, diffOverrides, digestFooter, firstNameOf, isDraftEdited, mergeDraft, salutationFor } from "@/lib/digestDraft";
 
 export const weekLabel = (week) => `${format(week.start, "EEE MMM d")} – ${format(week.end, "EEE MMM d")}`;
 
@@ -45,6 +46,8 @@ const Field = ({ icon: Icon, tone, title, value, onChange, testid, placeholder, 
 
 export const useDigestSend = () => {
   const { sendDigest, digestDrafts, digestSettings, persistLive } = useClassroom();
+  const { user } = useAuth();
+  const footer = digestSettings.footer || digestFooter(user?.email);
   return async (student, snapshot, fields) => {
     if (!student.guardianEmail) {
       toast.error("Add a guardian email first", { description: "Edit the student to add one." });
@@ -56,13 +59,13 @@ export const useDigestSend = () => {
     }
     const original = buildOriginalDraft(student, snapshot, digestSettings);
     const draft = fields || mergeDraft(original, digestDrafts[student.id]);
-    const html = compileDigestHtml({ student, draft, footer: digestSettings.footer || DEFAULT_FOOTER, ferpa: FERPA_NOTICE });
+    const html = compileDigestHtml({ student, draft, footer, ferpa: FERPA_NOTICE });
     try {
       await sendDigest(student.id, snapshot.queued.map((l) => l.id), "manual", {
         personalNote: draft.personalNote,
         intro: draft.intro,
         homeConnection: draft.homeConnection,
-        footer: digestSettings.footer || DEFAULT_FOOTER,
+        footer,
         edited: isDraftEdited(draft, original),
         previewHtml: html,
       });
@@ -125,7 +128,9 @@ const WeekEntries = ({ logs, onToggle }) => (
 
 export const DigestPreviewDialog = ({ open, onOpenChange, student, snapshot }) => {
   const { digestSettings, digestSends, digestDrafts, saveDigestDraft, clearDigestDraft, markChecklist, toggleLogDigest } = useClassroom();
+  const { user } = useAuth();
   const send = useDigestSend();
+  const footer = digestSettings.footer || digestFooter(user?.email);
   const original = useMemo(
     () => (student && snapshot ? buildOriginalDraft(student, snapshot, digestSettings) : null),
     [student, snapshot, digestSettings]
@@ -203,7 +208,7 @@ export const DigestPreviewDialog = ({ open, onOpenChange, student, snapshot }) =
             <Field icon={Lightbulb} tone="text-amber-600" title="Parent Connection" value={fields.homeConnection} onChange={set("homeConnection")}
               testid="digest-edit-home-connection" className="rounded-xl bg-amber-50 border border-amber-200 p-3" />
             <div data-testid="digest-preview-footer" className="pt-2 border-t border-slate-100 text-[12px] text-slate-500 leading-relaxed space-y-1">
-              {(digestSettings.footer || DEFAULT_FOOTER).split(/\n+/).map((p, i) => <p key={`${i}-${p}`}>{p}</p>)}
+              {footer.split(/\n+/).map((p, i) => <p key={`${i}-${p}`}>{p}</p>)}
             </div>
             <p className="text-[10px] text-slate-400 leading-relaxed" data-testid="digest-preview-ferpa">{FERPA_NOTICE}</p>
           </div>

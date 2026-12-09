@@ -4,7 +4,7 @@ import { DEFAULT_DIGEST_SETTINGS, lastScheduledAt } from "@/lib/digestSchedule";
 import { DEFAULT_POINT_SETTINGS, cycleBounds, logCalendarDate, schoolCalendarDate } from "@/lib/pointCycle";
 import { rollTrials } from "@/lib/trialDay";
 import { buildDigestSnapshot } from "@/lib/digest";
-import { buildOriginalDraft, mergeDraft, compileDigestHtml, isDraftEdited, DEFAULT_FOOTER } from "@/lib/digestDraft";
+import { buildOriginalDraft, mergeDraft, compileDigestHtml, isDraftEdited, digestFooter } from "@/lib/digestDraft";
 import { FERPA_NOTICE } from "@/lib/ferpa";
 import { INITIAL_STUDENTS, CLASS_SECTIONS, INITIAL_SKILLS } from "@/data/mockData";
 import { computeMasteryStreak, DEFAULT_MASTERY } from "@/components/goals/mastery";
@@ -578,7 +578,7 @@ export const ClassroomProvider = ({ children }) => {
         const html = compileDigestHtml({
           student: s,
           draft,
-          footer: digestSettings.footer || DEFAULT_FOOTER,
+          footer: digestSettings.footer || digestFooter(authUser?.email),
           ferpa: FERPA_NOTICE,
         });
         return {
@@ -590,7 +590,7 @@ export const ClassroomProvider = ({ children }) => {
           personalNote: draft.personalNote,
           intro: draft.intro,
           homeConnection: draft.homeConnection,
-          footer: digestSettings.footer || DEFAULT_FOOTER,
+          footer: digestSettings.footer || digestFooter(authUser?.email),
           edited: isDraftEdited(draft, original),
           sentAt,
         };
