@@ -1086,7 +1086,7 @@ export const ClassroomProvider = ({ children }) => {
     if (persistLive) deleteStudentRow(id).catch(catchPersist);
   };
 
-  const setSkillTarget = (studentId, skillId, { baseline, targetDate, targetPercent }) => {
+  const setSkillTarget = (studentId, skillId, { baseline, targetDate, targetPercent, targetCount }) => {
     setSkillsByStudent((prev) => {
       const next = { ...prev };
       next[studentId] = (prev[studentId] || []).map((sk) => {
@@ -1097,36 +1097,66 @@ export const ClassroomProvider = ({ children }) => {
           targetDate: targetDate || sk.targetDate,
           targetPercent:
             targetPercent != null && targetPercent !== "" ? Number(targetPercent) : sk.targetPercent,
+          targetCount:
+            targetCount === undefined
+              ? sk.targetCount
+              : targetCount === "" || targetCount == null
+                ? null
+                : Math.max(0, Math.round(Number(targetCount) || 0)),
         };
         if (persistLive) upsertSkill(updated, studentId, ownerId).catch(catchPersist);
         return updated;
       });
+      skillsRef.current = next;
       return next;
     });
   };
 
-  const addSkill = (studentId, name) => {
+  const addSkill = (studentId, name, options = {}) => {
     setSkillsByStudent((prev) => {
       const next = { ...prev };
       const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const today = new Date();
       const target = new Date(today);
       target.setDate(target.getDate() + 45);
+      const frequency = options.measure === "frequency";
+      const targetCount = frequency && options.targetCount !== "" && options.targetCount != null
+        ? Math.max(0, Math.round(Number(options.targetCount) || 0))
+        : null;
       const skill = {
         id: nextId("skill"),
         slug,
         name,
         progress: 0,
         baseline: 0,
-        targetPercent: 100,
+        targetPercent: frequency ? 0 : 100,
         targetDate: target.toISOString().slice(0, 10),
         status: "In Progress",
         lastPrompt: null,
         trials: [null, null, null, null, null],
         trend: [0, 0, 0, 0, 0, 0, 0],
+        measure: frequency ? "frequency" : "accuracy",
+        count: 0,
+        targetCount: frequency ? targetCount : null,
       };
       next[studentId] = [...(prev[studentId] || []), skill];
+      skillsRef.current = next;
       if (persistLive) upsertSkill(skill, studentId, ownerId).catch(catchPersist);
+      return next;
+    });
+  };
+
+  const logSkillCount = (studentId, skillId, delta) => {
+    markChecklist("iep");
+    setSkillsByStudent((prev) => {
+      const next = { ...prev };
+      next[studentId] = (prev[studentId] || []).map((skill) => {
+        if (skill.id !== skillId) return skill;
+        const updated = { ...withTodayCount(skill, delta), status: "In Progress" };
+        if (persistLive) upsertSkill(updated, studentId, ownerId).catch(catchPersist);
+        return updated;
+      });
+      skillsRef.current = next;
       return next;
     });
   };
@@ -1165,6 +1195,7 @@ export const ClassroomProvider = ({ children }) => {
     skillsByStudent,
     logPrompt,
     logTrial,
+    logSkillCount,
     setSkillTarget,
     setSkillMastery,
     setIepMastery,

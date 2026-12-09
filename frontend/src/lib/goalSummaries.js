@@ -79,15 +79,28 @@ const masteryLine = (item) => {
 
 const markedToday = (trials) => lastTrialLabel(trials);
 
-export const skillSummaryLines = (skill) => [
-  scoreLine(skill.trials),
-  `Recent average: ${monthlyAverage(skill.history)}%   ·   Baseline: ${skill.baseline ?? 0}%`,
-  `Target: ${skill.targetPercent ?? 100}% by ${longDate(skill.targetDate)}`,
-  masteryLine(skill),
-  `Status: ${skill.status}`,
-  markedToday(skill.trials) ? `Last mark today: ${markedToday(skill.trials)}` : null,
-  (skill.trials || []).some(Boolean) ? trialsLine(skill.trials) : null,
-].filter(Boolean);
+const frequencySkillLines = (skill) => {
+  const today = Math.max(0, Math.round(Number(skill.count) || 0));
+  return [
+    `Today: ${today} ${today === 1 ? "time" : "times"}`,
+    `Daily average: ${countAverage(skill.history)}`,
+    skill.targetCount ? `Target: ${skill.targetCount} a day` : null,
+    `Status: ${skill.status || "In Progress"}`,
+  ].filter(Boolean);
+};
+
+export const skillSummaryLines = (skill) => {
+  if (isFrequencyGoal(skill)) return frequencySkillLines(skill);
+  return [
+    scoreLine(skill.trials),
+    `Recent average: ${monthlyAverage(skill.history)}%   ·   Baseline: ${skill.baseline ?? 0}%`,
+    `Target: ${skill.targetPercent ?? 100}% by ${longDate(skill.targetDate)}`,
+    masteryLine(skill),
+    `Status: ${skill.status}`,
+    markedToday(skill.trials) ? `Last mark today: ${markedToday(skill.trials)}` : null,
+    (skill.trials || []).some(Boolean) ? trialsLine(skill.trials) : null,
+  ].filter(Boolean);
+};
 
 const frequencySummaryLines = (goal) => {
   const today = Math.max(0, Math.round(Number(goal.count) || 0));
@@ -126,7 +139,7 @@ export const overviewRow = (item, type, status) => {
   if (isFrequencyGoal(item)) {
     const today = Math.max(0, Math.round(Number(item.count) || 0));
     return {
-      goal: item.description,
+      goal: type === "skill" ? item.name : item.description,
       type: item.planType || "IEP",
       status,
       today: String(today),

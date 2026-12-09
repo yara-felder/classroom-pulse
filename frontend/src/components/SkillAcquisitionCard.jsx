@@ -25,6 +25,8 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
 import { TrialPanel } from "@/components/goals/TrialPanel";
+import { FrequencyPanel } from "@/components/goals/FrequencyPanel";
+import { isFrequencyGoal } from "@/lib/trialDay";
 import { skillCategoryVisual } from "@/components/goals/skillCategoryVisual";
 import { DEFAULT_MASTERY } from "@/components/goals/mastery";
 import { dayWord } from "@/components/goals/MasteryCriteria";
@@ -156,8 +158,10 @@ const BaselineTargetDialog = ({ open, onOpenChange, skill, studentId }) => {
 };
 
 const SkillRow = ({ skill, studentId, student, onMastery }) => {
-  const { logTrial, setSkillMastery, logs, can } = useClassroom();
+  const { logTrial, logSkillCount, setSkillMastery, setSkillTarget, logs, can } = useClassroom();
   const [targetOpen, setTargetOpen] = useState(false);
+  const [countTarget, setCountTarget] = useState(skill.targetCount ?? "");
+  const frequency = isFrequencyGoal(skill);
   const prevStatus = useRef(skill.status);
   const prevMastery = useRef(skill.mastery);
 
@@ -235,7 +239,7 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
               {skill.name}
             </h4>
             <span className="text-[11px] text-slate-500 font-medium">
-              Last trial: {lastPrompt || "—"}
+              {frequency ? `Today: ${Math.max(0, Math.round(Number(skill.count) || 0))}` : `Last trial: ${lastPrompt || "—"}`}
             </span>
           </div>
         </div>
@@ -250,7 +254,24 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
         </Badge>
       </div>
 
-      {/* Shared identical Today's Score / T1–T5 / Baseline+Target / Chart */}
+      {frequency ? (
+        <FrequencyPanel
+          testidPrefix={`skill-${skill.id}`}
+          count={skill.count}
+          targetCount={skill.targetCount}
+          history={skill.history}
+          color={meta.trend}
+          onChange={(delta) => {
+            logSkillCount(studentId, skill.id, delta);
+            if (delta > 0) toast.success(`Counted +1 — ${skill.name}`, { duration: 1200 });
+          }}
+          onEditTarget={can("edit_goals") ? () => {
+            setCountTarget(skill.targetCount ?? "");
+            setTargetOpen(true);
+          } : null}
+          extraHeader={pdfButton}
+        />
+      ) : (
       <TrialPanel
         testidPrefix={`skill-${skill.id}`}
         trials={skill.trials}
@@ -268,13 +289,50 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
           toast.success(`Mastery target set: ${m.percent}% over ${dayWord(m.days)}`);
         }}
       />
+      )}
 
+      {frequency ? (
+        <Dialog open={targetOpen} onOpenChange={setTargetOpen}>
+          <DialogContent data-testid={`modal-count-target-${skill.id}`} className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle style={{ fontFamily: "Outfit" }}>Daily target · {skill.name}</DialogTitle>
+              <DialogDescription>How many times you hope to count this in a school day. Leave it blank if there is no target.</DialogDescription>
+            </DialogHeader>
+            <div>
+              <Label htmlFor={`count-target-${skill.id}`} className="text-xs font-semibold">Daily target</Label>
+              <Input
+                id={`count-target-${skill.id}`}
+                data-testid={`count-target-input-${skill.id}`}
+                type="number"
+                min="0"
+                value={countTarget}
+                onChange={(e) => setCountTarget(e.target.value)}
+              />
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setTargetOpen(false)}>Cancel</Button>
+              <Button
+                data-testid={`save-count-target-${skill.id}`}
+                className="bg-teal-600 hover:bg-teal-700 text-white"
+                onClick={() => {
+                  setSkillTarget(studentId, skill.id, { targetCount: countTarget });
+                  toast.success("Daily target updated", { description: skill.name });
+                  setTargetOpen(false);
+                }}
+              >
+                Save
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : (
       <BaselineTargetDialog
         open={targetOpen}
         onOpenChange={setTargetOpen}
         skill={skill}
         studentId={studentId}
       />
+      )}
     </div>
   );
 };
@@ -285,15 +343,22 @@ export const SkillAcquisitionCard = ({ studentId }) => {
   const student = students.find((s) => s.id === studentId);
   const [addOpen, setAddOpen] = useState(false);
   const [name, setName] = useState("");
+  const [measure, setMeasure] = useState("accuracy");
+  const [targetCount, setTargetCount] = useState("");
 
   const handleAdd = () => {
     if (!name.trim()) {
       toast.error("Give the skill a short name.");
       return;
     }
-    addSkill(studentId, name.trim());
+    addSkill(studentId, name.trim(), {
+      measure,
+      targetCount: measure === "frequency" ? targetCount : null,
+    });
     toast.success(`Skill goal added — ${name.trim()}`);
     setName("");
+    setMeasure("accuracy");
+    setTargetCount("");
     setAddOpen(false);
   };
 
@@ -323,7 +388,7 @@ export const SkillAcquisitionCard = ({ studentId }) => {
             Active Skill Goals
           </h3>
           <p className="text-xs text-slate-500 mt-1">
-            Log every trial in one tap. Today&apos;s score updates live.
+            Accuracy goals use Ind, Pmt, and N/A. Count goals tally how often something happens today.
           </p>
         </div>
         {can("edit_goals") && (
@@ -361,9 +426,12 @@ export const SkillAcquisitionCard = ({ studentId }) => {
           <DialogHeader>
             <DialogTitle style={{ fontFamily: "Outfit" }}>Add a new skill goal</DialogTitle>
             <DialogDescription>
-              Enter the replacement skill you want to track (e.g., &quot;Ask for help&quot;).
+              {measure === "frequency"
+                ? "Count how often this happens. Each tap adds one for today, and the tally is not turned into a percent."
+                : "Enter the replacement skill you want to track (e.g., \"Ask for help\")."}
             </DialogDescription>
           </DialogHeader>
+          <div className="space-y-3">
           <Input
             data-testid="new-skill-name-input"
             placeholder="Skill name"
@@ -372,6 +440,47 @@ export const SkillAcquisitionCard = ({ studentId }) => {
             onKeyDown={(e) => e.key === "Enter" && handleAdd()}
             autoFocus
           />
+          <div>
+            <Label className="text-xs font-semibold">How you track it</Label>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5" data-testid="skill-measure">
+              {[
+                { id: "accuracy", label: "Accuracy", hint: "Ind, prompted, or N/A" },
+                { id: "frequency", label: "Count", hint: "How many times" },
+              ].map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  data-testid={`skill-measure-${option.id}`}
+                  onClick={() => setMeasure(option.id)}
+                  className={`text-left rounded-xl border px-3 py-2 transition-all ${
+                    measure === option.id
+                      ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-teal-300"
+                  }`}
+                >
+                  <span className="block text-xs font-bold">{option.label}</span>
+                  <span className={`block text-[10px] mt-0.5 ${measure === option.id ? "text-teal-100" : "text-slate-500"}`}>
+                    {option.hint}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          {measure === "frequency" && (
+            <div>
+              <Label htmlFor="skill-target-count" className="text-xs font-semibold">Daily target (optional)</Label>
+              <Input
+                id="skill-target-count"
+                data-testid="skill-target-count-input"
+                type="number"
+                min="0"
+                placeholder="e.g. 5"
+                value={targetCount}
+                onChange={(e) => setTargetCount(e.target.value)}
+              />
+            </div>
+          )}
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddOpen(false)}>
               Cancel

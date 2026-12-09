@@ -33,6 +33,7 @@ import { PdfExportDialog } from "@/components/dialogs/PdfExportDialog";
 import { currentWeekdays } from "@/lib/weekDates";
 import { logCalendarDate, schoolCalendarDate, studentDay, weekdayBounds } from "@/lib/pointCycle";
 import { lastTrialLabel } from "@/lib/goalSummaries";
+import { isFrequencyGoal } from "@/lib/trialDay";
 import { stampFerpa } from "@/lib/ferpa";
 import { RecentMoments } from "@/components/RecentMoments";
 
@@ -177,11 +178,12 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
         positiveCount + supportCount === 0
           ? 100
           : Math.round((positiveCount / (positiveCount + supportCount)) * 100);
+      const accuracySkills = studentSkills.filter((sk) => !isFrequencyGoal(sk));
       const avgSkillProgress =
-        studentSkills.length === 0
-          ? 0
+        accuracySkills.length === 0
+          ? null
           : Math.round(
-              studentSkills.reduce((s, sk) => s + (sk.progress || 0), 0) / studentSkills.length
+              accuracySkills.reduce((s, sk) => s + (sk.progress || 0), 0) / accuracySkills.length
             );
 
       doc.setFont("helvetica", "bold");
@@ -193,7 +195,7 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
 
       const summaryLines = [
         `Skills Mastered: ${mastered} / ${studentSkills.length}   ·   In Progress: ${inProgress}   ·   Needs Support: ${needsSupport}`,
-        `Average Skill Progress: ${avgSkillProgress}%`,
+        `Average Skill Progress: ${avgSkillProgress == null ? "—" : `${avgSkillProgress}%`}`,
         `Positive logs (week): ${positiveCount}   ·   Support logs (week): ${supportCount}   ·   Positive Ratio: ${posRatio}%`,
         `Active point balance: ${student.points}   ·   Lifetime points: ${student.lifetimePoints ?? student.points}   ·   Support flags: ${student.supportCount}`,
       ];
@@ -248,15 +250,19 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
       } else {
         studentSkills.forEach((sk) => {
           ensureSpace(14);
+          const counted = isFrequencyGoal(sk);
+          const todayCount = Math.max(0, Math.round(Number(sk.count) || 0));
           const row = [
             (sk.name || "").slice(0, 22).padEnd(24),
             (sk.status || "").slice(0, 13).padEnd(15),
-            (lastTrialLabel(sk.trials) || "—").slice(0, 11).padEnd(13),
-            `${sk.progress ?? 0}%`.padEnd(10),
-            `${sk.baseline ?? 0}%`.padEnd(10),
-            `${sk.targetPercent ?? 100}% by ${
-              sk.targetDate ? format(new Date(sk.targetDate), "MMM d") : "—"
-            }`,
+            (counted ? "Count" : lastTrialLabel(sk.trials) || "—").slice(0, 11).padEnd(13),
+            (counted ? String(todayCount) : `${sk.progress ?? 0}%`).padEnd(10),
+            (counted ? "—" : `${sk.baseline ?? 0}%`).padEnd(10),
+            counted
+              ? (sk.targetCount ? `${sk.targetCount} a day` : "—")
+              : `${sk.targetPercent ?? 100}% by ${
+                  sk.targetDate ? format(new Date(sk.targetDate), "MMM d") : "—"
+                }`,
           ].join("");
           doc.text(row, margin, y);
           y += 12;
@@ -547,7 +553,9 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
                 <div>
                   <div className="font-semibold text-slate-800">{sk.name}</div>
                   <div className="text-slate-500">
-                    {sk.status} · {sk.progress}% · Last trial: {lastTrialLabel(sk.trials) || "—"}
+                    {isFrequencyGoal(sk)
+                      ? `${sk.status} · Today: ${Math.max(0, Math.round(Number(sk.count) || 0))}${sk.targetCount ? ` · target ${sk.targetCount} a day` : ""}`
+                      : `${sk.status} · ${sk.progress}% · Last trial: ${lastTrialLabel(sk.trials) || "—"}`}
                   </div>
                 </div>
                 <Badge

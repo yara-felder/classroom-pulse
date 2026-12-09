@@ -26,7 +26,7 @@ const countPoints = (history) =>
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((point) => ({ dateLabel: monthDayLabel(point.date), count: point.count, date: point.date }));
 
-export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, history, onChange, color = "#4F46E5", extraHeader = null }) => {
+export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, history, onChange, onEditTarget = null, color = "#4F46E5", extraHeader = null }) => {
   const { can } = useClassroom();
   const readOnly = !can("log_trials");
   const chartData = countPoints(history);
@@ -58,6 +58,16 @@ export const FrequencyPanel = ({ testidPrefix, count = 0, targetCount = null, hi
           <p className="text-[11px] text-slate-500 mt-1">
             {today === 1 ? "time counted" : "times counted"}
             {targetCount ? ` · target ${targetCount} a day` : ""}
+            {onEditTarget ? (
+              <button
+                type="button"
+                onClick={onEditTarget}
+                data-testid={`${testidPrefix}-edit-count-target`}
+                className="ml-2 font-semibold text-teal-700"
+              >
+                Edit target
+              </button>
+            ) : null}
           </p>
         </div>
         <div className="flex items-center gap-2">
