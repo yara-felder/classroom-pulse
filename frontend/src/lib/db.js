@@ -161,6 +161,9 @@ export const mapIep = (row) => {
     planType: row.plan_type,
     trials: stored.slots,
     trialsDate: stored.date,
+    measure: stored.measure,
+    count: stored.count,
+    targetCount: stored.targetCount,
     history: row.history || [],
     mastery: row.mastery,
   };
@@ -179,7 +182,11 @@ export const iepToRow = (g, studentId, ownerId) => ({
   accommodations: g.accommodations || [],
   linked_skill_slugs: g.linkedSkillSlugs || [],
   plan_type: g.planType || null,
-  trials: storedTrials(g.trials, g.trialsDate),
+  trials: storedTrials(g.trials, g.trialsDate, {
+    measure: g.measure,
+    count: g.count,
+    targetCount: g.targetCount,
+  }),
   history: g.history || [],
   mastery: g.mastery || null,
 });

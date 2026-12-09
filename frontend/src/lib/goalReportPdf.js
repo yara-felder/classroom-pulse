@@ -52,7 +52,7 @@ export const buildDailyRows = (history, logs) =>
       const cues = dayLogs.filter((l) => l.type === "support").map((l) => l.tag).filter(Boolean);
       return {
         date: formatDay(h.date),
-        percent: `${h.percent}%`,
+        percent: Number.isFinite(h.percent) ? `${h.percent}%` : Number.isFinite(h.count) ? String(h.count) : "—",
         cues: cues.length ? [...new Set(cues)].join(", ") : "—",
         digest: dayLogs.some((l) => l.notifyParent) ? BADGE : "—",
       };
@@ -243,7 +243,8 @@ const renderGoalSection = async (doc, { goalName, summaryLines, history, logs, c
   });
   y += 8;
 
-  heading(doc, "Trend · percent independent", y);
+  const counted = (history || []).some((point) => Number.isFinite(point?.count) && !Number.isFinite(point?.percent));
+  heading(doc, counted ? "Trend · times counted" : "Trend · percent independent", y);
   y += 12;
   const chart = await captureChart(chartEl);
   if (chart) {
@@ -261,7 +262,7 @@ const renderGoalSection = async (doc, { goalName, summaryLines, history, logs, c
     doc.setFont("helvetica", "italic");
     doc.setFontSize(10);
     doc.setTextColor(...MUTED);
-    doc.text("No trial data recorded yet.", MARGIN, y + 12);
+    doc.text("No data recorded yet.", MARGIN, y + 12);
     doc.setTextColor(...INK);
     y += 30;
   }
@@ -269,7 +270,7 @@ const renderGoalSection = async (doc, { goalName, summaryLines, history, logs, c
   const allRows = buildDailyRows(history, logs);
   const rows = maxDays ? allRows.slice(0, maxDays) : allRows;
   y = ensureSpace(doc, y, 60, continued);
-  heading(doc, maxDays ? `Trial history · last ${maxDays} days` : "Trial history", y);
+  heading(doc, counted ? (maxDays ? `Count history · last ${maxDays} days` : "Count history") : maxDays ? `Trial history · last ${maxDays} days` : "Trial history", y);
   y += 10;
   if (rows.length === 0) {
     doc.setFont("helvetica", "italic");
@@ -279,7 +280,10 @@ const renderGoalSection = async (doc, { goalName, summaryLines, history, logs, c
     doc.setTextColor(...INK);
     return y + 24;
   }
-  return drawTable(doc, DAILY_COLS, rows, y, continued);
+  const columns = counted
+    ? DAILY_COLS.map((column) => (column.key === "percent" ? { ...column, label: "Count" } : column))
+    : DAILY_COLS;
+  return drawTable(doc, columns, rows, y, continued);
 };
 
 export const generateGoalReportPDF = async ({ reportTitle, goalName, student, summaryLines, history, logs, chartEl, filename }) => {

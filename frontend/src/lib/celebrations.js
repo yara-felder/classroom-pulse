@@ -12,7 +12,10 @@ export const STATUS_GROUPS = [
 const goalStable = (item, status) => {
   if (status === "Mastered") return true;
   if (status === "Needs Support") return false;
-  const h = (item.history || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+  const h = (item.history || [])
+    .filter((point) => Number.isFinite(point?.percent))
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date));
   if (h.length < 10) return true;
   const avg = (arr) => arr.reduce((s, x) => s + x.percent, 0) / arr.length;
   return avg(h.slice(-5)) >= avg(h.slice(-10, -5)) - 5;
@@ -42,6 +45,7 @@ const consecutiveGrowth = (history) => {
 };
 
 const goalItems = (student, item, name) => {
+  if (item.measure === "frequency") return [];
   const out = [];
   const hist = (item.history || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   const latest = hist[hist.length - 1];

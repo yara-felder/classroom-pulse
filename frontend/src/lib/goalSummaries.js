@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { computeMasteryStreak, DEFAULT_MASTERY } from "@/components/goals/mastery";
+import { isFrequencyGoal } from "@/lib/trialDay";
 
 const TRIAL_LABEL = { independent: "Independent", prompted: "Prompted", refused: "N/A" };
 
@@ -45,7 +46,19 @@ export const masteryProgress = (item) => {
   return { m, shown: Math.min(streak, m.days) };
 };
 
+const countPoints = (history) => (history || []).filter((point) => Number.isFinite(point?.count));
+
+export const countAverage = (history) => {
+  const points = countPoints(history);
+  if (!points.length) return 0;
+  return Math.round(points.reduce((sum, point) => sum + point.count, 0) / points.length);
+};
+
 export const deriveIepStatus = (goal) => {
+  if (isFrequencyGoal(goal)) {
+    const counted = Number(goal.count) > 0 || countPoints(goal.history).some((point) => point.count > 0);
+    return counted ? "In Progress" : "Not Started";
+  }
   const marked = (goal.trials || []).some(Boolean);
   if (computeMasteryStreak(goal.history, goal.mastery || DEFAULT_MASTERY).met) return "Mastered";
   if (!marked && (goal.history || []).length === 0) return "Not Started";
@@ -76,20 +89,51 @@ export const skillSummaryLines = (skill) => [
   (skill.trials || []).some(Boolean) ? trialsLine(skill.trials) : null,
 ].filter(Boolean);
 
-export const iepSummaryLines = (goal) => [
-  `Plan: ${goal.planType || "IEP"}   ·   Domain: ${goal.domain || "—"}`,
-  goal.reviewDate ? `Review: ${longDate(goal.reviewDate)}` : null,
-  (goal.accommodations || []).length ? `Accommodations: ${goal.accommodations.join(", ")}` : null,
-  scoreLine(goal.trials),
-  `Recent average: ${monthlyAverage(goal.history)}%   ·   Baseline: ${goal.baseline ?? 0}%`,
-  `Target: ${goal.targetPercent ?? 100}% by ${longDate(goal.targetDate)}`,
-  masteryLine(goal),
-  `Status: ${deriveIepStatus(goal)}`,
-  markedToday(goal.trials) ? `Last mark today: ${markedToday(goal.trials)}` : null,
-  (goal.trials || []).some(Boolean) ? trialsLine(goal.trials) : null,
-].filter(Boolean);
+const frequencySummaryLines = (goal) => {
+  const today = Math.max(0, Math.round(Number(goal.count) || 0));
+  return [
+    `Plan: ${goal.planType || "IEP"}   ·   Domain: ${goal.domain || "—"}`,
+    goal.reviewDate ? `Review: ${longDate(goal.reviewDate)}` : null,
+    (goal.accommodations || []).length ? `Accommodations: ${goal.accommodations.join(", ")}` : null,
+    `Today: ${today} ${today === 1 ? "time" : "times"}`,
+    `Daily average: ${countAverage(goal.history)}`,
+    goal.targetCount
+      ? `Target: ${goal.targetCount} a day${goal.targetDate ? ` by ${longDate(goal.targetDate)}` : ""}`
+      : goal.targetDate
+        ? `Target date: ${longDate(goal.targetDate)}`
+        : null,
+    `Status: ${deriveIepStatus(goal)}`,
+  ].filter(Boolean);
+};
+
+export const iepSummaryLines = (goal) => {
+  if (isFrequencyGoal(goal)) return frequencySummaryLines(goal);
+  return [
+    `Plan: ${goal.planType || "IEP"}   ·   Domain: ${goal.domain || "—"}`,
+    goal.reviewDate ? `Review: ${longDate(goal.reviewDate)}` : null,
+    (goal.accommodations || []).length ? `Accommodations: ${goal.accommodations.join(", ")}` : null,
+    scoreLine(goal.trials),
+    `Recent average: ${monthlyAverage(goal.history)}%   ·   Baseline: ${goal.baseline ?? 0}%`,
+    `Target: ${goal.targetPercent ?? 100}% by ${longDate(goal.targetDate)}`,
+    masteryLine(goal),
+    `Status: ${deriveIepStatus(goal)}`,
+    markedToday(goal.trials) ? `Last mark today: ${markedToday(goal.trials)}` : null,
+    (goal.trials || []).some(Boolean) ? trialsLine(goal.trials) : null,
+  ].filter(Boolean);
+};
 
 export const overviewRow = (item, type, status) => {
+  if (isFrequencyGoal(item)) {
+    const today = Math.max(0, Math.round(Number(item.count) || 0));
+    return {
+      goal: item.description,
+      type: item.planType || "IEP",
+      status,
+      today: String(today),
+      avg: String(countAverage(item.history)),
+      mastery: item.targetCount ? `${item.targetCount} a day` : "—",
+    };
+  }
   const t = todayStats(item.trials);
   const { m, shown } = masteryProgress(item);
   return {

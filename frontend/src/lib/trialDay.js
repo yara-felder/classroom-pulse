@@ -13,18 +13,40 @@ const normalizeSlots = (raw) => {
   return slots.map((slot) => (slot == null || slot === "" ? null : slot));
 };
 
-// trials jsonb is either the older 5-item array or { date, slots }.
-export const parseStoredTrials = (raw) => {
-  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    return { date: schoolDayStamp(raw.date), slots: normalizeSlots(raw.slots) };
-  }
-  return { date: "", slots: normalizeSlots(raw) };
+const wholeCount = (value) => {
+  const count = Math.round(Number(value));
+  return Number.isFinite(count) ? Math.max(0, count) : 0;
 };
 
-export const storedTrials = (slots, date) => ({
-  date: schoolDayStamp(date),
-  slots: normalizeSlots(slots),
-});
+// trials jsonb is either the older 5-item array or { date, slots, measure, count }.
+export const parseStoredTrials = (raw) => {
+  if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+    const measure = raw.measure === "frequency" ? "frequency" : "accuracy";
+    return {
+      date: schoolDayStamp(raw.date),
+      slots: normalizeSlots(raw.slots),
+      measure,
+      count: measure === "frequency" ? wholeCount(raw.count) : 0,
+      targetCount: raw.targetCount == null || raw.targetCount === "" ? null : wholeCount(raw.targetCount),
+    };
+  }
+  return { date: "", slots: normalizeSlots(raw), measure: "accuracy", count: 0, targetCount: null };
+};
+
+export const storedTrials = (slots, date, extra = {}) => {
+  const payload = {
+    date: schoolDayStamp(date),
+    slots: normalizeSlots(slots),
+  };
+  if (extra.measure === "frequency") {
+    payload.measure = "frequency";
+    payload.count = wholeCount(extra.count);
+    if (extra.targetCount != null && extra.targetCount !== "") payload.targetCount = wholeCount(extra.targetCount);
+  }
+  return payload;
+};
+
+export const isFrequencyGoal = (goal) => goal?.measure === "frequency";
 
 export const latestHistoryDay = (history) =>
   (history || []).reduce((latest, point) => {
@@ -47,9 +69,22 @@ export const trialsForSchoolToday = (record, today) => {
   return parseStoredTrials(record?.trials).slots;
 };
 
-// Each school day starts with five empty slots. History points stay on the record.
+// Each school day starts with five empty slots, or a zero count. History points stay on the record.
 export const rollTrials = (record, today) => {
   const day = schoolDayStamp(today);
+  if (isFrequencyGoal(record)) {
+    const stored = parseStoredTrials(record?.trials);
+    const fresh = Boolean(day) && trialsBelongTo(record) === day;
+    const previous = wholeCount(record?.count ?? stored.count);
+    const count = fresh ? previous : 0;
+    const nextDate = fresh
+      ? schoolDayStamp(record?.trialsDate) || stored.date || day
+      : previous > 0
+        ? day
+        : schoolDayStamp(record?.trialsDate);
+    if (count === previous && schoolDayStamp(record?.trialsDate) === nextDate) return record;
+    return { ...record, count, trialsDate: nextDate };
+  }
   const stored = parseStoredTrials(record?.trials);
   const fresh = Boolean(day) && trialsBelongTo(record) === day;
   const slots = fresh ? stored.slots : [...EMPTY_TRIALS];

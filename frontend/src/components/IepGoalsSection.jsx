@@ -14,6 +14,8 @@ import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
 import { AddIepGoalDialog } from "@/components/dialogs/AddIepGoalDialog";
 import { TrialPanel, summarizeTrials } from "@/components/goals/TrialPanel";
+import { FrequencyPanel } from "@/components/goals/FrequencyPanel";
+import { isFrequencyGoal } from "@/lib/trialDay";
 import { DEFAULT_MASTERY } from "@/components/goals/mastery";
 import { dayWord } from "@/components/goals/MasteryCriteria";
 import { generateGoalReportPDF } from "@/lib/goalReportPdf";
@@ -50,7 +52,8 @@ const statusMeta = {
 const deriveGoalStatus = deriveIepStatus;
 
 const IepGoalCard = ({ studentId, student, goal }) => {
-  const { logIepTrial, setIepMastery, logs } = useClassroom();
+  const { logIepTrial, logIepCount, setIepMastery, logs } = useClassroom();
+  const frequency = isFrequencyGoal(goal);
   const status = useMemo(() => deriveGoalStatus(goal), [goal]);
   const meta = statusMeta[status] || statusMeta["In Progress"];
   const StatusIcon = meta.icon;
@@ -108,7 +111,7 @@ const IepGoalCard = ({ studentId, student, goal }) => {
               {goal.description}
             </h4>
             <span className="text-[11px] text-slate-500 font-medium">
-              Last trial: {lastPrompt || "—"}
+              {frequency ? `Today: ${Math.max(0, Math.round(Number(goal.count) || 0))}` : `Last trial: ${lastPrompt || "—"}`}
             </span>
           </div>
         </div>
@@ -158,7 +161,20 @@ const IepGoalCard = ({ studentId, student, goal }) => {
         </div>
       )}
 
-      {/* Shared identical Today's Score / T1–T5 / Baseline+Target / Chart */}
+      {frequency ? (
+        <FrequencyPanel
+          testidPrefix={`iep-goal-${goal.id}`}
+          count={goal.count}
+          targetCount={goal.targetCount}
+          history={goal.history}
+          color={meta.trend}
+          onChange={(delta) => {
+            logIepCount(studentId, goal.id, delta);
+            if (delta > 0) toast.success(`Counted +1 — ${goal.description.slice(0, 40)}${goal.description.length > 40 ? "…" : ""}`, { duration: 1200 });
+          }}
+          extraHeader={<PdfReportButton testid={`download-pdf-btn-iep-${goal.id}`} onExport={handleExportPdf} />}
+        />
+      ) : (
       <TrialPanel
         testidPrefix={`iep-goal-${goal.id}`}
         trials={goal.trials}
@@ -177,6 +193,7 @@ const IepGoalCard = ({ studentId, student, goal }) => {
           toast.success(`Mastery target set: ${m.percent}% over ${dayWord(m.days)}`);
         }}
       />
+      )}
     </div>
   );
 };
@@ -205,7 +222,7 @@ export const IepGoalsSection = ({ student }) => {
             IEP &amp; 504 Goals
           </h3>
           <p className="text-xs text-slate-500 mt-1">
-            Log every trial in one tap. Today&apos;s score updates live — mastery is calculated only from this goal&apos;s trials.
+            Accuracy goals use Ind, Pmt, and N/A. Count goals tally how often something happens today.
           </p>
         </div>
         {can("edit_goals") && (

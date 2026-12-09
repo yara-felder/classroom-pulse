@@ -52,6 +52,8 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
   const [targetDate, setTargetDate] = useState(isoIn(60));
   const [reviewDate, setReviewDate] = useState(isoIn(30));
   const [accommodations, setAccommodations] = useState([]);
+  const [measure, setMeasure] = useState("accuracy");
+  const [targetCount, setTargetCount] = useState("");
 
   const reset = () => {
     setDescription("");
@@ -61,6 +63,8 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
     setTargetDate(isoIn(60));
     setReviewDate(isoIn(30));
     setAccommodations([]);
+    setMeasure("accuracy");
+    setTargetCount("");
   };
 
   const toggleAccom = (a) => {
@@ -72,15 +76,19 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
       toast.error("Enter a goal description.");
       return;
     }
+    const frequency = measure === "frequency";
     addIepGoal(student.id, {
       description: description.trim(),
       domain,
-      baseline: Number(baseline) || 0,
-      targetPercent: Number(targetPercent) || 100,
+      baseline: frequency ? null : Number(baseline) || 0,
+      targetPercent: frequency ? null : Number(targetPercent) || 100,
       targetDate,
       reviewDate,
       accommodations,
       planType,
+      measure: frequency ? "frequency" : "accuracy",
+      count: 0,
+      targetCount: frequency && targetCount !== "" ? Number(targetCount) : null,
     });
     toast.success(`${planType} goal added`, { description: student.name });
     reset();
@@ -108,7 +116,9 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
             Add {planType} Goal · {student.name}
           </DialogTitle>
           <DialogDescription>
-            Structured goal with its own standalone trial log — mastery is computed only from trials logged on this goal.
+            {measure === "frequency"
+              ? "Count how often this happens. Each tap adds one for today, and the tally is not turned into a percent."
+              : "Structured goal with its own standalone trial log — mastery is computed only from trials logged on this goal."}
           </DialogDescription>
         </DialogHeader>
 
@@ -125,6 +135,33 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
               onChange={(e) => setDescription(e.target.value)}
               className="min-h-[70px] resize-none"
             />
+          </div>
+
+          <div>
+            <Label className="text-xs font-semibold">How you track it</Label>
+            <div className="mt-1.5 grid grid-cols-2 gap-1.5" data-testid="iep-goal-measure">
+              {[
+                { id: "accuracy", label: "Accuracy", hint: "Ind, prompted, or N/A" },
+                { id: "frequency", label: "Count", hint: "How many times" },
+              ].map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  data-testid={`iep-measure-${option.id}`}
+                  onClick={() => setMeasure(option.id)}
+                  className={`text-left rounded-xl border px-3 py-2 transition-all ${
+                    measure === option.id
+                      ? "bg-indigo-500 text-white border-indigo-500 shadow-sm"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-indigo-300"
+                  }`}
+                >
+                  <span className="block text-xs font-bold">{option.label}</span>
+                  <span className={`block text-[10px] mt-0.5 ${measure === option.id ? "text-indigo-100" : "text-slate-500"}`}>
+                    {option.hint}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>
@@ -148,6 +185,22 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
             </div>
           </div>
 
+          {measure === "frequency" ? (
+            <div>
+              <Label htmlFor="iep-target-count" className="text-xs font-semibold">
+                Daily target (optional)
+              </Label>
+              <Input
+                id="iep-target-count"
+                data-testid="iep-goal-target-count-input"
+                type="number"
+                min="0"
+                placeholder="e.g. 5"
+                value={targetCount}
+                onChange={(e) => setTargetCount(e.target.value)}
+              />
+            </div>
+          ) : (
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="iep-baseline" className="text-xs font-semibold">
@@ -178,6 +231,7 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
               />
             </div>
           </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>

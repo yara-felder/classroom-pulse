@@ -136,6 +136,26 @@ const upsertTodayHistory = (history, todayScore) => {
   return [...base, { date: today, percent: todayScore }].sort((a, b) => a.date.localeCompare(b.date));
 };
 
+const upsertTodayCount = (history, count) => {
+  const today = todayIso();
+  const base = (history || []).filter((point) => point.date !== today);
+  if (!count) return base;
+  return [...base, { date: today, count }].sort((a, b) => a.date.localeCompare(b.date));
+};
+
+const withTodayCount = (record, delta) => {
+  const today = todayIso();
+  const current = rollTrials({ ...record, measure: "frequency" }, today);
+  const count = Math.max(0, (Number(current.count) || 0) + delta);
+  return {
+    ...current,
+    measure: "frequency",
+    count,
+    trialsDate: today,
+    history: upsertTodayCount(current.history, count),
+  };
+};
+
 const withTodayTrial = (record, trialIdx, level) => {
   const today = todayIso();
   const current = rollTrials(record, today);
@@ -705,10 +725,11 @@ export const ClassroomProvider = ({ children }) => {
   const addIepGoal = (studentId, goal) => {
     const id = nextId("iep");
     const row = { id, trials: [null, null, null, null, null], history: [], ...goal };
-    setIepGoalsByStudent((prev) => ({
-      ...prev,
-      [studentId]: [...(prev[studentId] || []), row],
-    }));
+    setIepGoalsByStudent((prev) => {
+      const goals = { ...prev, [studentId]: [...(prev[studentId] || []), row] };
+      iepGoalsRef.current = goals;
+      return goals;
+    });
     if (persistLive) upsertIepGoal(row, studentId, ownerId).catch(catchPersist);
   };
 
@@ -719,6 +740,22 @@ export const ClassroomProvider = ({ children }) => {
       const next = list.map((g) => {
         if (g.id !== goalId) return g;
         const { record: updated } = withTodayTrial(g, trialIdx, level);
+        if (persistLive) upsertIepGoal(updated, studentId, ownerId).catch(catchPersist);
+        return updated;
+      });
+      const goals = { ...prev, [studentId]: next };
+      iepGoalsRef.current = goals;
+      return goals;
+    });
+  };
+
+  const logIepCount = (studentId, goalId, delta) => {
+    markChecklist("iep");
+    setIepGoalsByStudent((prev) => {
+      const list = prev[studentId] || [];
+      const next = list.map((goal) => {
+        if (goal.id !== goalId) return goal;
+        const updated = withTodayCount(goal, delta);
         if (persistLive) upsertIepGoal(updated, studentId, ownerId).catch(catchPersist);
         return updated;
       });
@@ -1141,6 +1178,7 @@ export const ClassroomProvider = ({ children }) => {
     iepGoalsByStudent,
     addIepGoal,
     logIepTrial,
+    logIepCount,
     digestSettings,
     updateDigestSettings,
     digestSends,
