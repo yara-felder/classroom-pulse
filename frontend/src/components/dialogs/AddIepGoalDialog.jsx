@@ -43,6 +43,56 @@ const isoIn = (days) => {
   return d.toISOString().slice(0, 10);
 };
 
+const THIRD_PERSON = /^(initiates|requests|raises|uses|follows|asks|begins|starts|completes|moves|waits|reads|writes|shares|identifies|answers|takes|gives|opens|sits|stands|walks|works|stays|joins|greets|chooses|points|shows|tells|says|speaks|listens|lines|packs|cleans|returns|comes|goes|hands|selects|names|matches|copies|counts|solves|finishes|labels|sorts)\b/i;
+
+const hasSetting = (text) => /\b(during|when|given|while)\b/i.test(text);
+const hasAccuracy = (text) => /\d+\s*%/.test(text) || /\bout of\b/i.test(text) || /\bopportunit/i.test(text);
+const hasCount = (text) => /\btimes?\b/i.test(text) || /\ba day\b/i.test(text) || /\bper day\b/i.test(text);
+const hasDays = (text) => /\b(school days?|consecutive)\b/i.test(text);
+
+const sentence = (text) => {
+  const tidy = text.replace(/\s+/g, " ").replace(/\s+\./g, ".").trim();
+  return /[.!?]$/.test(tidy) ? tidy : `${tidy}.`;
+};
+
+const skillClause = (text, name) => {
+  const named = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text);
+  if (named || /\bwill\b/i.test(text)) return text;
+  if (hasSetting(text)) {
+    return text.includes(",") ? text.replace(",", `, ${name} will`) : text;
+  }
+  const body = `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+  return THIRD_PERSON.test(text) ? `${name} ${body}` : `${name} will ${body}`;
+};
+
+export const objectiveWording = (text, { name = "The student", frequency = false, targetCount = "" } = {}) => {
+  const cleaned = text.trim().replace(/\s+/g, " ").replace(/[.]+$/, "");
+  const countNumber = targetCount !== "" && targetCount != null && Number.isFinite(Number(targetCount))
+    ? Math.max(0, Math.round(Number(targetCount)))
+    : null;
+  const measureClause = frequency
+    ? `at least ${countNumber == null ? "[number]" : countNumber} times a day`
+    : "in [4] out of [5] opportunities";
+  const daysClause = frequency ? "across [4] out of [5] school days" : "across [4] consecutive school days";
+  const measured = frequency ? hasCount(cleaned) : hasAccuracy(cleaned);
+  const complete = cleaned && hasSetting(cleaned) && measured && hasDays(cleaned);
+  if (complete) {
+    return {
+      text: sentence(cleaned),
+      note: "This already names the setting, the skill, and how you’ll know it’s met.",
+    };
+  }
+
+  const core = cleaned ? skillClause(cleaned, name) : `${name} will [skill]`;
+  const withSetting = hasSetting(core) ? core : `During [setting], ${core}`;
+  const withMeasure = measured ? withSetting : `${withSetting} ${measureClause}`;
+  const withDays = hasDays(withMeasure) ? withMeasure : `${withMeasure} ${daysClause}`;
+  return {
+    text: sentence(withDays),
+    note: "Fill in the [brackets]. You can edit any of it before you save.",
+  };
+};
+
 export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP" }) => {
   const { addIepGoal } = useClassroom();
   const [description, setDescription] = useState("");
@@ -55,6 +105,7 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
   const [measure, setMeasure] = useState("accuracy");
   const [targetCount, setTargetCount] = useState("");
   const [countBaseline, setCountBaseline] = useState("");
+  const [objectiveNote, setObjectiveNote] = useState("");
 
   const reset = () => {
     setDescription("");
@@ -67,6 +118,7 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
     setMeasure("accuracy");
     setTargetCount("");
     setCountBaseline("");
+    setObjectiveNote("");
   };
 
   const toggleAccom = (a) => {
@@ -102,6 +154,17 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
     onOpenChange(v);
   };
 
+  const handleMakeObjective = () => {
+    const name = ((student?.name || "The student").split(" ")[0] || "The student");
+    const result = objectiveWording(description, {
+      name,
+      frequency: measure === "frequency",
+      targetCount,
+    });
+    setDescription(result.text);
+    setObjectiveNote(result.note);
+  };
+
   if (!student) return null;
 
   return (
@@ -134,9 +197,30 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
               data-testid="iep-goal-description-input"
               placeholder="e.g., Initiates task independently within 2 minutes in 4 out of 5 opportunities"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="min-h-[70px] resize-none"
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setObjectiveNote("");
+              }}
+              className="mt-1.5 min-h-[70px] resize-none"
             />
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="iep-goal-make-objective"
+                onClick={handleMakeObjective}
+                className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+              >
+                Make it objective
+              </button>
+              <p className="text-[11px] leading-snug text-slate-500" data-testid="iep-goal-description-tip">
+                Setting, skill, and how you’ll know it’s met. Your own wording is fine.
+              </p>
+            </div>
+            {objectiveNote ? (
+              <p className="mt-1 text-[11px] leading-snug text-indigo-700" data-testid="iep-goal-objective-note">
+                {objectiveNote}
+              </p>
+            ) : null}
           </div>
 
           <div>
