@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
 
-const DOMAINS = [
+export const DOMAINS = [
   "Communication",
   "Behavior / SEL",
   "Academic",
@@ -24,7 +24,7 @@ const DOMAINS = [
   "Adaptive",
 ];
 
-const ACCOMMODATION_OPTIONS = [
+export const ACCOMMODATION_OPTIONS = [
   "Preferential Seating",
   "Visual Timer",
   "Extended Time",

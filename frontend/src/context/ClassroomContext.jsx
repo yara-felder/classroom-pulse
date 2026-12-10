@@ -1158,9 +1158,20 @@ export const ClassroomProvider = ({ children }) => {
         slug,
         name,
         progress: 0,
-        baseline: frequency ? Math.max(0, Math.round(Number(options.baseline) || 0)) : 0,
-        targetPercent: frequency ? 0 : 100,
-        targetDate: target.toISOString().slice(0, 10),
+        baseline: frequency
+          ? Math.max(0, Math.round(Number(options.baseline) || 0))
+          : options.baseline == null || options.baseline === ""
+            ? 0
+            : Math.max(0, Math.min(100, Math.round(Number(options.baseline) || 0))),
+        targetPercent: frequency
+          ? 0
+          : options.targetPercent == null || options.targetPercent === ""
+            ? 100
+            : Math.max(0, Math.min(100, Math.round(Number(options.targetPercent) || 0))),
+        targetDate: options.targetDate || target.toISOString().slice(0, 10),
+        domain: options.domain || "",
+        reviewDate: options.reviewDate || "",
+        accommodations: Array.isArray(options.accommodations) ? options.accommodations : [],
         status: "In Progress",
         lastPrompt: null,
         trials: [null, null, null, null, null],

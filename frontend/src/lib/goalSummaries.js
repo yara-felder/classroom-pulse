@@ -79,9 +79,16 @@ const masteryLine = (item) => {
 
 const markedToday = (trials) => lastTrialLabel(trials);
 
+const skillContextLines = (skill) => [
+  skill.domain ? `Domain: ${skill.domain}` : null,
+  skill.reviewDate ? `Review: ${longDate(skill.reviewDate)}` : null,
+  (skill.accommodations || []).length ? `Accommodations: ${skill.accommodations.join(", ")}` : null,
+];
+
 const frequencySkillLines = (skill) => {
   const today = Math.max(0, Math.round(Number(skill.count) || 0));
   return [
+    ...skillContextLines(skill),
     `Today: ${today} ${today === 1 ? "time" : "times"}`,
     `Baseline: ${Math.max(0, Math.round(Number(skill.baseline) || 0))} a day`,
     `Daily average: ${countAverage(skill.history)}`,
@@ -93,6 +100,7 @@ const frequencySkillLines = (skill) => {
 export const skillSummaryLines = (skill) => {
   if (isFrequencyGoal(skill)) return frequencySkillLines(skill);
   return [
+    ...skillContextLines(skill),
     scoreLine(skill.trials),
     `Recent average: ${monthlyAverage(skill.history)}%   ·   Baseline: ${skill.baseline ?? 0}%`,
     `Target: ${skill.targetPercent ?? 100}% by ${longDate(skill.targetDate)}`,

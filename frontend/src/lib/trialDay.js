@@ -18,6 +18,9 @@ const wholeCount = (value) => {
   return Number.isFinite(count) ? Math.max(0, count) : 0;
 };
 
+const textList = (value) =>
+  Array.isArray(value) ? value.map((item) => String(item || "").trim()).filter(Boolean) : [];
+
 // trials jsonb is either the older 5-item array or { date, slots, measure, count }.
 export const parseStoredTrials = (raw) => {
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
@@ -29,9 +32,22 @@ export const parseStoredTrials = (raw) => {
       count: measure === "frequency" ? wholeCount(raw.count) : 0,
       targetCount: raw.targetCount == null || raw.targetCount === "" ? null : wholeCount(raw.targetCount),
       archived: raw.archived === true,
+      domain: typeof raw.domain === "string" ? raw.domain.trim() : "",
+      reviewDate: schoolDayStamp(raw.reviewDate),
+      accommodations: textList(raw.accommodations),
     };
   }
-  return { date: "", slots: normalizeSlots(raw), measure: "accuracy", count: 0, targetCount: null, archived: false };
+  return {
+    date: "",
+    slots: normalizeSlots(raw),
+    measure: "accuracy",
+    count: 0,
+    targetCount: null,
+    archived: false,
+    domain: "",
+    reviewDate: "",
+    accommodations: [],
+  };
 };
 
 export const storedTrials = (slots, date, extra = {}) => {
@@ -45,6 +61,10 @@ export const storedTrials = (slots, date, extra = {}) => {
     if (extra.targetCount != null && extra.targetCount !== "") payload.targetCount = wholeCount(extra.targetCount);
   }
   if (extra.archived) payload.archived = true;
+  if (extra.domain) payload.domain = String(extra.domain).trim();
+  if (schoolDayStamp(extra.reviewDate)) payload.reviewDate = schoolDayStamp(extra.reviewDate);
+  const accommodations = textList(extra.accommodations);
+  if (accommodations.length) payload.accommodations = accommodations;
   return payload;
 };
 

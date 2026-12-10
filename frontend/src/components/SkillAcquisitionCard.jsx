@@ -5,7 +5,10 @@ import {
   CheckCircle2,
   TrendingUp,
   AlertTriangle,
-  } from "lucide-react";
+  CalendarDays,
+  Check,
+} from "lucide-react";
+import { format } from "date-fns";
 import confetti from "canvas-confetti";
 import { generateGoalReportPDF } from "@/lib/goalReportPdf";
 import { PdfReportButton, chartElFor } from "@/components/goals/PdfReportButton";
@@ -24,6 +27,8 @@ import { ArchiveGoalButton, ArchivedGoalRow, GoalListToggle } from "@/components
 import { isArchivedGoal } from "@/lib/trialDay";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ACCOMMODATION_OPTIONS, DOMAINS, objectiveWording } from "@/components/dialogs/AddIepGoalDialog";
 import { toast } from "sonner";
 import { useClassroom } from "@/context/ClassroomContext";
 import { TrialPanel } from "@/components/goals/TrialPanel";
@@ -34,6 +39,14 @@ import { DEFAULT_MASTERY } from "@/components/goals/mastery";
 import { dayWord } from "@/components/goals/MasteryCriteria";
 
 const CHOICE_LABEL = { independent: "Ind", prompted: "Pmt", refused: "N/A" };
+
+const isoIn = (days) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+};
+
+const shortDate = (iso) => (iso ? format(new Date(`${iso}T12:00:00`), "MMM d, yyyy") : "");
 
 const statusMeta = {
   Mastered: {
@@ -269,6 +282,35 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
         </div>
       </div>
 
+      {(skill.domain || skill.reviewDate) && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {skill.domain ? (
+            <Badge variant="outline" className="bg-teal-50 text-teal-700 border-teal-200 font-semibold text-[10px]">
+              {skill.domain}
+            </Badge>
+          ) : null}
+          {skill.reviewDate ? (
+            <span className="text-[10px] font-medium text-slate-500 inline-flex items-center gap-1">
+              <CalendarDays className="w-3 h-3" />
+              Review {shortDate(skill.reviewDate)}
+            </span>
+          ) : null}
+        </div>
+      )}
+
+      {skill.accommodations?.length > 0 && (
+        <div className="mt-2">
+          <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider mb-1">Accommodations</div>
+          <div className="flex flex-wrap gap-1" data-testid={`skill-accommodations-${skill.id}`}>
+            {skill.accommodations.map((item) => (
+              <span key={item} className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700">
+                {item}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {frequency ? (
         <FrequencyPanel
           testidPrefix={`skill-${skill.id}`}
@@ -377,23 +419,58 @@ export const SkillAcquisitionCard = ({ studentId }) => {
   const [measure, setMeasure] = useState("accuracy");
   const [targetCount, setTargetCount] = useState("");
   const [countBaseline, setCountBaseline] = useState("");
+  const [baseline, setBaseline] = useState(20);
+  const [targetPercent, setTargetPercent] = useState(80);
+  const [targetDate, setTargetDate] = useState(() => isoIn(60));
+  const [reviewDate, setReviewDate] = useState(() => isoIn(30));
+  const [domain, setDomain] = useState(DOMAINS[1]);
+  const [accommodations, setAccommodations] = useState([]);
+  const [objectiveNote, setObjectiveNote] = useState("");
 
-  const handleAdd = () => {
-    if (!name.trim()) {
-      toast.error("Give the skill a short name.");
-      return;
-    }
-    addSkill(studentId, name.trim(), {
-      measure,
-      targetCount: measure === "frequency" ? targetCount : null,
-      baseline: measure === "frequency" ? countBaseline : 0,
-    });
-    toast.success(`Skill goal added — ${name.trim()}`);
+  const resetAddForm = () => {
     setName("");
     setMeasure("accuracy");
     setTargetCount("");
     setCountBaseline("");
+    setBaseline(20);
+    setTargetPercent(80);
+    setTargetDate(isoIn(60));
+    setReviewDate(isoIn(30));
+    setDomain(DOMAINS[1]);
+    setAccommodations([]);
+    setObjectiveNote("");
+  };
+
+  const handleAdd = () => {
+    if (!name.trim()) {
+      toast.error("Enter a skill.");
+      return;
+    }
+    const frequency = measure === "frequency";
+    addSkill(studentId, name.trim(), {
+      measure,
+      baseline: frequency ? countBaseline : baseline,
+      targetPercent: frequency ? 0 : targetPercent,
+      targetCount: frequency ? targetCount : null,
+      targetDate,
+      domain,
+      reviewDate,
+      accommodations,
+    });
+    toast.success(`Skill goal added — ${name.trim()}`);
+    resetAddForm();
     setAddOpen(false);
+  };
+
+  const handleMakeObjective = () => {
+    const studentName = ((student?.name || "The student").split(" ")[0] || "The student");
+    const result = objectiveWording(name, {
+      name: studentName,
+      frequency: measure === "frequency",
+      targetCount,
+    });
+    setName(result.text);
+    setObjectiveNote(result.note);
   };
 
   const handleMastery = (skill) => {
@@ -481,8 +558,14 @@ export const SkillAcquisitionCard = ({ studentId }) => {
         ))}
       </div>
 
-      <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent data-testid="modal-add-skill-dialog" className="sm:max-w-[480px]">
+      <Dialog
+        open={addOpen}
+        onOpenChange={(open) => {
+          setAddOpen(open);
+          if (!open) resetAddForm();
+        }}
+      >
+        <DialogContent data-testid="modal-add-skill-dialog" className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2" style={{ fontFamily: "Outfit" }}>
               <span className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center shrink-0">
@@ -494,22 +577,36 @@ export const SkillAcquisitionCard = ({ studentId }) => {
               This shows on the student profile. Accuracy marks each try. Count tallies how often it happens today, and that tally is not a percent.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3">
+          <div className="space-y-4">
           <div>
-            <Label htmlFor="new-skill-name" className="text-xs font-semibold">Skill name</Label>
-            <Input
+            <Label htmlFor="new-skill-name" className="text-xs font-semibold">Skill</Label>
+            <Textarea
               id="new-skill-name"
               data-testid="new-skill-name-input"
-              placeholder="e.g. Ask for help"
+              placeholder="e.g., Initiates task independently within 2 minutes in 4 out of 5 opportunities"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-              autoFocus
-              className="mt-1.5"
+              onChange={(e) => {
+                setName(e.target.value);
+                setObjectiveNote("");
+              }}
+              className="mt-1.5 min-h-[70px] resize-none"
             />
-            <p className="mt-1 text-[11px] leading-snug text-slate-500" data-testid="add-skill-name-hint">
-              A short name is enough. You can log it on the profile right away.
-            </p>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="skill-make-objective"
+                onClick={handleMakeObjective}
+                className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100"
+              >
+                Make it objective
+              </button>
+              <p className="text-[11px] leading-snug text-slate-500" data-testid="add-skill-name-hint">
+                Setting, skill, and how you’ll know it’s met. Your own wording is fine.
+              </p>
+            </div>
+            {objectiveNote ? (
+              <p className="mt-1 text-[11px] leading-snug text-teal-700" data-testid="skill-objective-note">{objectiveNote}</p>
+            ) : null}
           </div>
           <div>
             <Label className="text-xs font-semibold">How you track it</Label>
@@ -539,10 +636,30 @@ export const SkillAcquisitionCard = ({ studentId }) => {
             <p className="mt-1.5 text-[11px] leading-snug text-slate-500" data-testid="skill-measure-note">
               {measure === "frequency"
                 ? "Each +1 is one time today. It stays a count, not a percent."
-                : "Five tries today. The percent is how many were independent. N/A is left out. Set baseline and target on the card later."}
+                : "Five tries today. The percent is how many were independent. N/A is left out."}
             </p>
           </div>
-          {measure === "frequency" && (
+          <div>
+            <Label className="text-xs font-semibold">Domain</Label>
+            <div className="mt-1.5 flex flex-wrap gap-1.5" data-testid="skill-domains">
+              {DOMAINS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  data-testid={`skill-domain-${item.toLowerCase().replace(/[^a-z]+/g, "-")}`}
+                  onClick={() => setDomain(item)}
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
+                    domain === item
+                      ? "bg-teal-600 text-white border-teal-600 shadow-sm"
+                      : "bg-white text-slate-700 border-slate-200 hover:border-teal-300"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+          {measure === "frequency" ? (
             <div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -576,10 +693,92 @@ export const SkillAcquisitionCard = ({ studentId }) => {
                 Baseline is the starting count. Leave the target blank if you don’t have one.
               </p>
             </div>
+          ) : (
+            <div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="skill-baseline" className="text-xs font-semibold">Baseline %</Label>
+                  <Input
+                    id="skill-baseline"
+                    data-testid="skill-baseline-input"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={baseline}
+                    onChange={(e) => setBaseline(e.target.value)}
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="skill-target-percent" className="text-xs font-semibold">Target %</Label>
+                  <Input
+                    id="skill-target-percent"
+                    data-testid="skill-target-percent-input"
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={targetPercent}
+                    onChange={(e) => setTargetPercent(e.target.value)}
+                    className="mt-1.5"
+                  />
+                </div>
+              </div>
+              <p className="mt-1.5 text-[11px] leading-snug text-slate-500" data-testid="skill-accuracy-plan-note">
+                Baseline is where this started. Target is the percent you’re aiming for.
+              </p>
+            </div>
           )}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="skill-target-date" className="text-xs font-semibold">Target Date</Label>
+              <Input
+                id="skill-target-date"
+                data-testid="skill-target-date-input"
+                type="date"
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+            <div>
+              <Label htmlFor="skill-review-date" className="text-xs font-semibold">Review Date</Label>
+              <Input
+                id="skill-review-date"
+                data-testid="skill-review-date-input"
+                type="date"
+                value={reviewDate}
+                onChange={(e) => setReviewDate(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+          </div>
+          <div>
+            <Label className="text-xs font-semibold">Accommodations</Label>
+            <div className="mt-1.5 flex flex-wrap gap-1.5" data-testid="skill-accommodation-options">
+              {ACCOMMODATION_OPTIONS.map((item) => {
+                const active = accommodations.includes(item);
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    data-testid={`skill-accom-${item.toLowerCase().replace(/\s+/g, "-")}`}
+                    onClick={() => setAccommodations((prev) => (prev.includes(item) ? prev.filter((entry) => entry !== item) : [...prev, item]))}
+                    className={`text-xs font-semibold px-2.5 py-1 rounded-full border transition-all inline-flex items-center gap-1 ${
+                      active
+                        ? "bg-teal-100 text-teal-700 border-teal-300"
+                        : "bg-white text-slate-600 border-slate-200 hover:border-teal-300"
+                    }`}
+                  >
+                    {active && <Check className="w-3 h-3" />}
+                    {item}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setAddOpen(false)}>
+            <Button variant="outline" onClick={() => { setAddOpen(false); resetAddForm(); }}>
               Cancel
             </Button>
             <Button
