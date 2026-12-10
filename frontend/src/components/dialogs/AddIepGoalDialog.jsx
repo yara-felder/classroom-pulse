@@ -180,10 +180,8 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
             </span>
             Add {planType} Goal · {student.name}
           </DialogTitle>
-          <DialogDescription>
-            {measure === "frequency"
-              ? "Count how often this happens. Each tap adds one for today, and the tally is not turned into a percent."
-              : "Structured goal with its own standalone trial log — mastery is computed only from trials logged on this goal."}
+          <DialogDescription data-testid="iep-goal-intro">
+            This stays on the student profile with its own log. Accuracy marks each try. Count tallies how often it happens today, and that tally is not a percent.
           </DialogDescription>
         </DialogHeader>
 
@@ -248,6 +246,11 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
                 </button>
               ))}
             </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-slate-500" data-testid="iep-goal-measure-note">
+              {measure === "frequency"
+                ? "Each +1 is one time today. It stays a count, not a percent."
+                : "Five tries today. The percent is how many were independent. N/A is left out."}
+            </p>
           </div>
 
           <div>
@@ -272,37 +275,43 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
           </div>
 
           {measure === "frequency" ? (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="iep-count-baseline" className="text-xs font-semibold">
-                  Baseline (times a day)
-                </Label>
-                <Input
-                  id="iep-count-baseline"
-                  data-testid="iep-goal-count-baseline-input"
-                  type="number"
-                  min="0"
-                  placeholder="e.g. 8"
-                  value={countBaseline}
-                  onChange={(e) => setCountBaseline(e.target.value)}
-                />
+            <div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="iep-count-baseline" className="text-xs font-semibold">
+                    Baseline (times a day)
+                  </Label>
+                  <Input
+                    id="iep-count-baseline"
+                    data-testid="iep-goal-count-baseline-input"
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 8"
+                    value={countBaseline}
+                    onChange={(e) => setCountBaseline(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="iep-target-count" className="text-xs font-semibold">
+                    Daily target (optional)
+                  </Label>
+                  <Input
+                    id="iep-target-count"
+                    data-testid="iep-goal-target-count-input"
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 5"
+                    value={targetCount}
+                    onChange={(e) => setTargetCount(e.target.value)}
+                  />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="iep-target-count" className="text-xs font-semibold">
-                  Daily target (optional)
-                </Label>
-                <Input
-                  id="iep-target-count"
-                  data-testid="iep-goal-target-count-input"
-                  type="number"
-                  min="0"
-                  placeholder="e.g. 5"
-                  value={targetCount}
-                  onChange={(e) => setTargetCount(e.target.value)}
-                />
-              </div>
+              <p className="mt-1.5 text-[11px] leading-snug text-slate-500" data-testid="iep-goal-count-plan-note">
+                Baseline is the starting count. Leave the target blank if you don’t have one.
+              </p>
             </div>
           ) : (
+          <div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="iep-baseline" className="text-xs font-semibold">
@@ -332,6 +341,10 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
                 onChange={(e) => setTargetPercent(e.target.value)}
               />
             </div>
+          </div>
+          <p className="mt-1.5 text-[11px] leading-snug text-slate-500" data-testid="iep-goal-accuracy-plan-note">
+            Baseline is where this started. Target is the percent you’re aiming for.
+          </p>
           </div>
           )}
 
