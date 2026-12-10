@@ -482,24 +482,35 @@ export const SkillAcquisitionCard = ({ studentId }) => {
       </div>
 
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
-        <DialogContent data-testid="modal-add-skill-dialog" className="sm:max-w-[420px]">
+        <DialogContent data-testid="modal-add-skill-dialog" className="sm:max-w-[480px]">
           <DialogHeader>
-            <DialogTitle style={{ fontFamily: "Outfit" }}>Add a new skill goal</DialogTitle>
-            <DialogDescription>
-              {measure === "frequency"
-                ? "Count how often this happens. Each tap adds one for today, and the tally is not turned into a percent."
-                : "Enter the replacement skill you want to track (e.g., \"Ask for help\")."}
+            <DialogTitle className="flex items-center gap-2" style={{ fontFamily: "Outfit" }}>
+              <span className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center shrink-0">
+                <Target className="w-4 h-4 text-teal-700" />
+              </span>
+              Add a skill{student?.name ? ` · ${student.name}` : ""}
+            </DialogTitle>
+            <DialogDescription data-testid="add-skill-description">
+              This shows on the student profile. Accuracy marks each try. Count tallies how often it happens today, and that tally is not a percent.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
-          <Input
-            data-testid="new-skill-name-input"
-            placeholder="Skill name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleAdd()}
-            autoFocus
-          />
+          <div>
+            <Label htmlFor="new-skill-name" className="text-xs font-semibold">Skill name</Label>
+            <Input
+              id="new-skill-name"
+              data-testid="new-skill-name-input"
+              placeholder="e.g. Ask for help"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && handleAdd()}
+              autoFocus
+              className="mt-1.5"
+            />
+            <p className="mt-1 text-[11px] leading-snug text-slate-500" data-testid="add-skill-name-hint">
+              A short name is enough. You can log it on the profile right away.
+            </p>
+          </div>
           <div>
             <Label className="text-xs font-semibold">How you track it</Label>
             <div className="mt-1.5 grid grid-cols-2 gap-1.5" data-testid="skill-measure">
@@ -525,33 +536,45 @@ export const SkillAcquisitionCard = ({ studentId }) => {
                 </button>
               ))}
             </div>
+            <p className="mt-1.5 text-[11px] leading-snug text-slate-500" data-testid="skill-measure-note">
+              {measure === "frequency"
+                ? "Each +1 is one time today. It stays a count, not a percent."
+                : "Five tries today. The percent is how many were independent. N/A is left out. Set baseline and target on the card later."}
+            </p>
           </div>
           {measure === "frequency" && (
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label htmlFor="skill-count-baseline" className="text-xs font-semibold">Baseline (times a day)</Label>
-                <Input
-                  id="skill-count-baseline"
-                  data-testid="skill-count-baseline-input"
-                  type="number"
-                  min="0"
-                  placeholder="e.g. 8"
-                  value={countBaseline}
-                  onChange={(e) => setCountBaseline(e.target.value)}
-                />
+            <div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="skill-count-baseline" className="text-xs font-semibold">Baseline (times a day)</Label>
+                  <Input
+                    id="skill-count-baseline"
+                    data-testid="skill-count-baseline-input"
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 8"
+                    value={countBaseline}
+                    onChange={(e) => setCountBaseline(e.target.value)}
+                    className="mt-1.5"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="skill-target-count" className="text-xs font-semibold">Daily target (optional)</Label>
+                  <Input
+                    id="skill-target-count"
+                    data-testid="skill-target-count-input"
+                    type="number"
+                    min="0"
+                    placeholder="e.g. 5"
+                    value={targetCount}
+                    onChange={(e) => setTargetCount(e.target.value)}
+                    className="mt-1.5"
+                  />
+                </div>
               </div>
-              <div>
-                <Label htmlFor="skill-target-count" className="text-xs font-semibold">Daily target (optional)</Label>
-                <Input
-                  id="skill-target-count"
-                  data-testid="skill-target-count-input"
-                  type="number"
-                  min="0"
-                  placeholder="e.g. 5"
-                  value={targetCount}
-                  onChange={(e) => setTargetCount(e.target.value)}
-                />
-              </div>
+              <p className="mt-1.5 text-[11px] leading-snug text-slate-500" data-testid="skill-count-plan-note">
+                Baseline is the starting count. Leave the target blank if you don’t have one.
+              </p>
             </div>
           )}
           </div>
