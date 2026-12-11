@@ -41,9 +41,9 @@ export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }
       <SheetContent
         data-testid={`student-profile-sheet-${student.id}`}
         side="right"
-        className="w-full sm:max-w-xl overflow-y-auto bg-[#FAFAF7]"
+        className="flex h-full w-full flex-col gap-0 overflow-hidden bg-[#FAFAF7] p-0 sm:max-w-xl"
       >
-        <SheetHeader className="pb-4 border-b border-slate-200">
+        <SheetHeader data-testid={`profile-sticky-header-${student.id}`} className="shrink-0 border-b border-slate-200 bg-[#FAFAF7] px-6 pb-4 pt-6 pr-14">
           <div className="flex items-start gap-3">
             <StudentAvatar name={student.name} id={student.id} size="lg" className="ring-2 ring-white" />
             <div className="flex-1 min-w-0">
@@ -111,7 +111,8 @@ export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }
           </div>
         </SheetHeader>
 
-        <Tabs value={tab} onValueChange={setTab} className="mt-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+        <Tabs value={tab} onValueChange={setTab}>
           <TabsList className={`grid ${digestAllowed ? "grid-cols-2" : "grid-cols-1"} w-full`} data-testid="profile-tabs">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <Target className="w-3.5 h-3.5 mr-1.5" />
@@ -131,7 +132,7 @@ export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }
                 Managed by classroom teacher
               </p>
             )}
-            <RecentMoments studentId={student.id} testid={`profile-moments-${student.id}`} />
+            <RecentMoments studentId={student.id} todayOnly compact testid={`profile-moments-${student.id}`} />
             {hasPlan && <IepGoalsSection student={student} />}
             <SkillAcquisitionCard studentId={student.id} />
           </TabsContent>
@@ -142,6 +143,8 @@ export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }
           </TabsContent>
           )}
         </Tabs>
+
+        </div>
 
         <EditStudentDialog open={editOpen} onOpenChange={setEditOpen} student={student} />
       </SheetContent>

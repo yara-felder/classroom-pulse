@@ -15,7 +15,7 @@ const dayHeading = (day, today) => {
   return formatSchoolDay(day);
 };
 
-export const RecentMoments = ({ studentId, withinWeek = false, testid = "recent-moments" }) => {
+export const RecentMoments = ({ studentId, withinWeek = false, todayOnly = false, compact = false, testid = "recent-moments" }) => {
   const { logs, role } = useClassroom();
   const { user } = useAuth();
   const week = weekdayBounds(0);
@@ -26,6 +26,7 @@ export const RecentMoments = ({ studentId, withinWeek = false, testid = "recent-
     .filter((log) => !isPrivateFromOtherStaff(log, user?.id, role))
     .filter((log) => {
       const day = logCalendarDate(log);
+      if (todayOnly) return day === today;
       if (withinWeek) return day >= week.startIso && day <= week.endIso;
       if (!day) return true;
       return day >= earliest && day <= today;
@@ -44,21 +45,25 @@ export const RecentMoments = ({ studentId, withinWeek = false, testid = "recent-
   return (
     <section className="bg-white border border-slate-200 rounded-2xl p-4" data-testid={testid}>
       <h4 className="text-sm font-bold text-slate-900" style={{ fontFamily: "Outfit" }}>
-        {withinWeek ? "Moments this week" : "Positive and support logs"}
+        {todayOnly ? "Today's Logs" : withinWeek ? "Moments this week" : "Positive and support logs"}
       </h4>
       <p className="text-[11px] text-slate-500 mt-0.5">
-        Each school day the classroom logged. Private reflections stay with the person who wrote them.
+        {todayOnly
+          ? "Positive and support logs from today. Private reflections stay with the person who wrote them."
+          : "Each school day the classroom logged. Private reflections stay with the person who wrote them."}
       </p>
       {moments.length === 0 ? (
-        <p className="text-xs text-slate-400 mt-3">
-          {withinWeek ? "No moments logged this week." : "No moments logged yet."}
+        <p className="text-xs text-slate-400 mt-3" data-testid={`${testid}-empty`}>
+          {todayOnly ? "Nothing logged yet today." : withinWeek ? "No moments logged this week." : "No moments logged yet."}
         </p>
       ) : (
-        <div className="mt-3 space-y-3">
+        <div className={compact ? "mt-2 max-h-36 overflow-y-auto pr-1" : "mt-3 space-y-3"} data-testid={`${testid}-scroll`}>
           {groups.map((group) => (
             <div key={group.day || "undated"}>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{group.label}</p>
-              <ul className="mt-1.5 space-y-2">
+              {!todayOnly && (
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{group.label}</p>
+              )}
+              <ul className={todayOnly ? "space-y-2" : "mt-1.5 space-y-2"}>
                 {group.logs.map((log) => {
                   const positive = log.type === "positive";
                   return (
