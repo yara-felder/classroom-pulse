@@ -253,7 +253,7 @@ const dateOffset = (days) => {
 export const INITIAL_SKILLS = [
   {
     slug: "request-a-break",
-    name: "Request a Break",
+    name: "Requests a break with a card or words in 4 out of 5 opportunities across 4 consecutive school days.",
     progress: 75,
     baseline: 30,
     targetPercent: 100,
@@ -264,7 +264,7 @@ export const INITIAL_SKILLS = [
   },
   {
     slug: "task-initiation",
-    name: "Task Initiation",
+    name: "Starts a task within 2 minutes in 4 out of 5 opportunities across 4 consecutive school days.",
     progress: 55,
     baseline: 20,
     targetPercent: 80,
@@ -275,7 +275,7 @@ export const INITIAL_SKILLS = [
   },
   {
     slug: "peer-sharing",
-    name: "Peer Sharing",
+    name: "Shares materials with a peer in 4 out of 5 opportunities across 4 consecutive school days.",
     progress: 40,
     baseline: 15,
     targetPercent: 90,

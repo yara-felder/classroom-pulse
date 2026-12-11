@@ -70,7 +70,7 @@ const buildInitialSkillsByStudent = (students) => {
   };
   const daysOut = [30, 45, 60];
   students.forEach((s, sIdx) => {
-    map[s.id] = INITIAL_SKILLS.map((sk, idx) => {
+    const accuracy = INITIAL_SKILLS.map((sk, idx) => {
       const seeded = Math.min(100, Math.max(0, sk.progress + (idx * 3 - s.supportCount * 2)));
       const seedKey = (sIdx + 1) * 37 + (idx + 1) * 13;
       const seededAttempted = (sk.trials || []).filter((t) => t !== null);
@@ -90,6 +90,31 @@ const buildInitialSkillsByStudent = (students) => {
       base.trend[base.trend.length - 1] = seeded;
       return { ...base, status: deriveStatus(base) };
     });
+    const countSeed = (sIdx + 3) * 17;
+    map[s.id] = [
+      ...accuracy,
+      {
+        id: `${s.id}-hand-raise`,
+        slug: "hand-raise",
+        name: "Raises a hand to join the lesson at least 5 times a day across 4 out of 5 school days.",
+        progress: 0,
+        baseline: 2,
+        targetPercent: 0,
+        targetDate: isoIn(45),
+        domain: "Academic",
+        reviewDate: isoIn(30),
+        accommodations: ["Preferential Seating"],
+        status: "In Progress",
+        lastPrompt: null,
+        trials: [null, null, null, null, null],
+        trend: [0, 0, 0, 0, 0, 0, 0],
+        history: buildCountHistory(2, 4, countSeed),
+        measure: "frequency",
+        count: (sIdx % 4) + 1,
+        trialsDate: schoolCalendarDate(today),
+        targetCount: 5,
+      },
+    ];
   });
   return map;
 };
@@ -112,6 +137,26 @@ const rollSkillMap = (byStudent, today = todayIso()) => {
 const seededRand = (seed) => {
   const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
+};
+
+const buildCountHistory = (baseline, currentLevel, seedKey) => {
+  const history = [];
+  const today = new Date();
+  let kept = 0;
+  for (let i = 21; i >= 1 && kept < 10; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const weekday = d.getDay();
+    if (weekday === 0 || weekday === 6) continue;
+    const date = schoolCalendarDate(d);
+    if (!date) continue;
+    const t = kept / 9;
+    const noise = Math.round((seededRand(seedKey + i) - 0.5) * 2);
+    const count = Math.max(0, Math.round(baseline + (currentLevel - baseline) * t + noise));
+    history.push({ date, count });
+    kept += 1;
+  }
+  return history;
 };
 
 const build30DayHistory = (baseline, currentLevel, seedKey) => {
@@ -191,6 +236,18 @@ const buildInitialIepGoals = (students) => {
         linkedSkillSlugs: ["request-a-break"],
         planType: "IEP",
       },
+      {
+        description: "Uses a break signal at least 3 times a day across 4 out of 5 school days.",
+        domain: "Behavior / SEL",
+        baseline: 1,
+        targetDate: isoIn(60),
+        reviewDate: isoIn(30),
+        accommodations: ["Movement Breaks", "Visual Timer"],
+        planType: "IEP",
+        measure: "frequency",
+        targetCount: 3,
+        count: 1,
+      },
     ],
     "std-6": [
       {
@@ -205,14 +262,36 @@ const buildInitialIepGoals = (students) => {
         linkedSkillSlugs: ["task-initiation"],
         planType: "IEP",
       },
+      {
+        description: "Asks for help at least 4 times a day across 4 out of 5 school days.",
+        domain: "Academic",
+        baseline: 1,
+        targetDate: isoIn(75),
+        reviewDate: isoIn(30),
+        accommodations: ["Chunked Directions"],
+        planType: "IEP",
+        measure: "frequency",
+        targetCount: 4,
+        count: 2,
+      },
     ],
   };
   students.forEach((s, sIdx) => {
     if (!seeds[s.id]) return;
     map[s.id] = seeds[s.id].map((g, i) => {
+      const seedKey = (sIdx + 7) * 41 + (i + 1) * 19;
+      const frequency = g.measure === "frequency";
+      if (frequency) {
+        return {
+          id: `iep-${s.id}-${i}`,
+          ...g,
+          trials: [null, null, null, null, null],
+          trialsDate: schoolCalendarDate(today),
+          history: buildCountHistory(g.baseline ?? 0, g.targetCount ?? 3, seedKey),
+        };
+      }
       const baseline = g.baseline ?? 20;
       const currentLevel = Math.round(baseline + ((g.targetPercent ?? 80) - baseline) * 0.6);
-      const seedKey = (sIdx + 7) * 41 + (i + 1) * 19;
       const history = build30DayHistory(baseline, currentLevel, seedKey);
       return {
         id: `iep-${s.id}-${i}`,
