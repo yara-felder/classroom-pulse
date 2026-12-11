@@ -242,13 +242,14 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div className="flex items-start gap-2 flex-1 min-w-0">
           <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${categoryVisual.bg}`}>
             <CategoryIcon className={`w-4 h-4 ${categoryVisual.text}`} />
           </span>
           <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Objective</p>
             <h4
-              className="text-sm font-bold text-slate-900 truncate"
+              className="text-sm font-semibold text-slate-900 leading-snug"
               style={{ fontFamily: "Outfit" }}
               data-testid={`skill-name-${skill.id}`}
             >

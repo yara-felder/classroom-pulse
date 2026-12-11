@@ -54,7 +54,8 @@ export const ArchivedGoalRow = ({ title, detail, testid, canRestore, canDelete, 
       className="p-4 rounded-xl border border-dashed border-slate-300 bg-slate-50 flex items-start justify-between gap-3"
     >
       <div className="min-w-0">
-        <h4 className="text-sm font-bold text-slate-800 truncate" style={{ fontFamily: "Outfit" }}>
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Objective</p>
+        <h4 className="text-sm font-semibold text-slate-800 leading-snug" style={{ fontFamily: "Outfit" }}>
           {title}
         </h4>
         <p className="text-[11px] text-slate-500 mt-0.5">{detail}</p>

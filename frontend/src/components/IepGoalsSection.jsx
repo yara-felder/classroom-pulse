@@ -113,13 +113,14 @@ const IepGoalCard = ({ studentId, student, goal }) => {
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 flex-1 min-w-0">
+        <div className="flex items-start gap-2 flex-1 min-w-0">
           <span className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0">
             <Target className="w-4 h-4 text-indigo-700" />
           </span>
           <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Objective</p>
             <h4
-              className="text-sm font-bold text-slate-900 truncate"
+              className="text-sm font-semibold text-slate-900 leading-snug"
               style={{ fontFamily: "Outfit" }}
               data-testid={`iep-goal-name-${goal.id}`}
             >
