@@ -267,6 +267,34 @@ const RelationalMapSheet = () => (
   </>
 );
 
+const ANCHOR_STEPS = [
+  ["Plant", "Feet on the floor. Hands still. Feel the chair holding you."],
+  ["Notice", "Name 3 things you can see or hear in the room right now."],
+  ["Name", "A feeling can be here. I can notice it and stay."],
+  ["Choose", "Pick one small next step toward what matters."],
+];
+
+const DropAnchorSheet = () => (
+  <>
+    <SheetTitle title="Drop Anchor Pause Card" subtitle="When things feel big, pause for one minute. You do not have to push the feeling away." />
+    <div className="space-y-2">
+      {ANCHOR_STEPS.map(([step, say], i) => (
+        <div key={step} className="flex gap-3 items-start border border-indigo-200 rounded-xl p-3 bg-indigo-50/50">
+          <span className="w-7 h-7 shrink-0 rounded-full bg-indigo-600 text-white text-sm font-bold flex items-center justify-center">{i + 1}</span>
+          <div>
+            <p className="text-sm font-bold text-indigo-900">{step}</p>
+            <p className="text-xs text-slate-700">{say}</p>
+          </div>
+        </div>
+      ))}
+    </div>
+    <div className="grid grid-cols-2 gap-3 mt-4">
+      <Prompt title="The feeling I noticed" tone="border-indigo-200 bg-white"><Lines n={2} /></Prompt>
+      <Prompt title="My one small next step" tone="border-emerald-200 bg-emerald-50/50"><Lines n={2} /></Prompt>
+    </div>
+  </>
+);
+
 export const RESOURCE_SHEETS = {
   "values-sort": ValuesSortSheet,
   "choice-point": ChoicePointSheet,
@@ -276,4 +304,5 @@ export const RESOURCE_SHEETS = {
   "upstander-cards": UpstanderSheet,
   "repair-profile": RepairProfileSheet,
   "relational-map": RelationalMapSheet,
+  "drop-anchor": DropAnchorSheet,
 };

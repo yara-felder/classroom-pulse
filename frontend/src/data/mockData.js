@@ -229,6 +229,14 @@ export const RESOURCES = [
     color: "emerald",
     tag: "Printable",
   },
+  {
+    id: "drop-anchor",
+    title: "Drop Anchor Pause Card",
+    category: "ACT & Mindfulness",
+    description: "A one-minute pause: plant your feet, name what you notice, name the feeling, then choose one small next step.",
+    color: "indigo",
+    tag: "Visual",
+  },
 ];
 
 export const RESOURCE_FILTERS = ["All", "Values & Goals", "ACT & Mindfulness", "Self-Advocacy", "Co-Designed Plans"];
