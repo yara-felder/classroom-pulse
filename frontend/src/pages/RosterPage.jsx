@@ -10,6 +10,7 @@ import { EmptyPeriodState } from "@/components/EmptyPeriodState";
 import { RestrictedNotice } from "@/components/RestrictedNotice";
 import { canEditStudentRecord, namesHidden, visibleClassroomStudents } from "@/lib/rbac";
 import { StudentAvatar } from "@/components/StudentAvatar";
+import { SampleBadge } from "@/components/SampleMark";
 import { AdminRosterDirectory } from "@/components/admin/AdminRosterDirectory";
 import { CaseManagerRoster } from "@/components/case-manager/CaseManagerRoster";
 
@@ -106,6 +107,7 @@ function TeacherRosterPage() {
                 >
                   {s.name}
                 </h3>
+                <SampleBadge />
                 {s.iep && (
                   <Badge
                     data-testid={`roster-iep-${s.id}`}

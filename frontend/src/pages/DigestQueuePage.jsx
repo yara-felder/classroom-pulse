@@ -12,6 +12,7 @@ import { format } from "date-fns";
 import { RestrictedNotice } from "@/components/RestrictedNotice";
 import { isOwnStudent } from "@/lib/rbac";
 import { StudentAvatar } from "@/components/StudentAvatar";
+import { SampleBadge } from "@/components/SampleMark";
 
 const Stat = ({ icon: Icon, tone, value, label }) => (
   <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${tone}`}>
@@ -60,7 +61,7 @@ const StudentDigestCard = ({ student, snap, lastSend, review, onPreview }) => {
         <div className="flex items-center gap-3 min-w-0">
           <StudentAvatar name={student.name} id={student.id} size="md" />
           <div className="min-w-0">
-            <p className="font-bold text-slate-900 truncate" style={{ fontFamily: "Outfit" }}>{student.name}</p>
+            <p className="font-bold text-slate-900 truncate flex items-center gap-2" style={{ fontFamily: "Outfit" }}>{student.name}<SampleBadge /></p>
             <p className="text-[11px] text-slate-500 truncate" data-testid={`digest-queue-guardian-${student.id}`}>
               {student.guardianEmail ? `${student.guardianName || "Guardian"} · ${student.guardianEmail}` : (
                 <span className="text-rose-600 font-semibold inline-flex items-center gap-1"><AlertCircle className="w-3 h-3" /> No guardian email</span>

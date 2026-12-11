@@ -36,6 +36,7 @@ import { CLASS_SECTIONS } from "@/data/mockData";
 import { EditProfileDialog } from "@/components/dialogs/EditProfileDialog";
 import { ManagePeriodsDialog } from "@/components/dialogs/ManagePeriodsDialog";
 import { AppSettingsDialog } from "@/components/dialogs/AppSettingsDialog";
+import { SampleBanner } from "@/components/SampleMark";
 
 export const TopBar = () => {
   const { classSection, setClassSection, detailedMode, setDetailedMode, checklist, updateChecklist, can, role, setViewAsRole } = useClassroom();
@@ -304,6 +305,8 @@ export const TopBar = () => {
         </div>
       </div>
       )}
+
+      <SampleBanner />
 
       <EditProfileDialog open={editOpen} onOpenChange={setEditOpen} />
       <ManagePeriodsDialog open={periodsOpen} onOpenChange={setPeriodsOpen} />

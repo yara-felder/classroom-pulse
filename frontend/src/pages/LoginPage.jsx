@@ -318,6 +318,9 @@ export default function LoginPage() {
             <Sparkles className="w-4 h-4" />
             Continue as Demo Teacher
           </button>
+          <p className="text-center text-[11px] text-slate-500 mt-2" data-testid="demo-signin-note">
+            Practice classroom only. The students inside are sample records.
+          </p>
         </div>
 
         <p className="text-center text-xs text-slate-500 mt-4">

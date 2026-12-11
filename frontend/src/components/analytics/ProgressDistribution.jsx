@@ -2,6 +2,7 @@ import React from "react";
 import { ChevronRight } from "lucide-react";
 import { STATUS_GROUPS } from "@/lib/celebrations";
 import { StudentAvatar } from "@/components/StudentAvatar";
+import { SampleBadge } from "@/components/SampleMark";
 
 const TONES = {
   emerald: { head: "bg-emerald-50 border-emerald-200 text-emerald-800", dot: "bg-emerald-500" },
@@ -57,6 +58,7 @@ export const ProgressDistribution = ({ groups, onOpenStudent, hideNames = false 
                       >
                         <StudentAvatar name={s.name} id={s.id} size="sm" />
                         <span className="flex-1 min-w-0 text-sm font-semibold text-slate-800 truncate">{s.name}</span>
+                        <SampleBadge />
                         <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                       </button>
                     </li>

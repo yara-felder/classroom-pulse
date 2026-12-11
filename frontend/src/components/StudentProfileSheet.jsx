@@ -12,6 +12,7 @@ import { useClassroom } from "@/context/ClassroomContext";
 import { useAuth } from "@/context/AuthContext";
 import { canEditStudentRecord, canManageDigest, isAssignedCaseload } from "@/lib/rbac";
 import { StudentAvatar } from "@/components/StudentAvatar";
+import { SampleBadge } from "@/components/SampleMark";
 import { RecentMoments } from "@/components/RecentMoments";
 
 export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }) => {
@@ -47,9 +48,12 @@ export const StudentProfileSheet = ({ open, onOpenChange, student: studentProp }
           <div className="flex items-start gap-3">
             <StudentAvatar name={student.name} id={student.id} size="lg" className="ring-2 ring-white" />
             <div className="flex-1 min-w-0">
-              <SheetTitle style={{ fontFamily: "Outfit" }} className="text-xl">
-                {student.name}
-              </SheetTitle>
+              <div className="flex items-center gap-2 flex-wrap">
+                <SheetTitle style={{ fontFamily: "Outfit" }} className="text-xl">
+                  {student.name}
+                </SheetTitle>
+                <SampleBadge />
+              </div>
               <SheetDescription className="mt-0.5">Student profile</SheetDescription>
               <div className="flex items-center gap-2 mt-0.5 text-sm text-slate-600 flex-wrap">
                 {student.grade ? (

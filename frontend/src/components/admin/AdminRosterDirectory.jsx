@@ -7,6 +7,7 @@ import { useClassroom } from "@/context/ClassroomContext";
 import { AppSettingsDialog } from "@/components/dialogs/AppSettingsDialog";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { demoAdminRoster, filterAdminRoster, loadAdminRoster, teacherOptions } from "@/lib/adminRoster";
+import { SampleBadge } from "@/components/SampleMark";
 
 const OUTFIT = { fontFamily: "Outfit" };
 
@@ -177,7 +178,7 @@ export const AdminRosterDirectory = () => {
             >
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 lg:hidden">Student</p>
-                <p className="text-sm font-bold text-slate-900" style={OUTFIT} data-testid={`admin-roster-name-${row.id}`}>{row.name}</p>
+                <p className="text-sm font-bold text-slate-900 flex items-center gap-2" style={OUTFIT} data-testid={`admin-roster-name-${row.id}`}>{row.name}<SampleBadge /></p>
                 <p className="text-xs text-slate-500">{row.grade || "Grade not set"}</p>
               </div>
               <div>

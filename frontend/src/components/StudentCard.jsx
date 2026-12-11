@@ -9,6 +9,7 @@ import { QuickLogDialog } from "@/components/dialogs/QuickLogDialog";
 import { visibleNote } from "@/lib/rbac";
 import { StudentProfileSheet } from "@/components/StudentProfileSheet";
 import { StudentAvatar } from "@/components/StudentAvatar";
+import { SampleBadge } from "@/components/SampleMark";
 
 const statusStyles = {
   Thriving: "bg-emerald-50 text-emerald-700 border-emerald-200",
@@ -72,6 +73,7 @@ export const StudentCard = ({ student }) => {
                   >
                     {student.name}
                   </h3>
+                  <SampleBadge />
                   {student.iep && (
                     <Badge
                       data-testid={`iep-badge-${student.id}`}

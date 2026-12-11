@@ -5,6 +5,7 @@ import { useClassroom } from "@/context/ClassroomContext";
 import { AppSettingsDialog } from "@/components/dialogs/AppSettingsDialog";
 import { demoSchoolHome, loadSchoolHomeLists } from "@/lib/adminRoster";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { SampleBadge } from "@/components/SampleMark";
 
 const OUTFIT = { fontFamily: "Outfit" };
 const FREDOKA = { fontFamily: "Fredoka" };
@@ -220,9 +221,10 @@ export const AdminDashboard = () => {
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 truncate">
-                      {student.name}{" "}
-                      <span className="font-bold text-indigo-700">({student.plan})</span>
+                    <p className="text-sm font-semibold text-slate-900 truncate flex items-center gap-2">
+                      <span className="truncate">{student.name}{" "}
+                      <span className="font-bold text-indigo-700">({student.plan})</span></span>
+                      <SampleBadge />
                     </p>
                     {student.unassigned ? (
                       <p className="text-xs font-semibold text-amber-800" data-testid={`admin-caseload-unassigned-${student.id}`}>

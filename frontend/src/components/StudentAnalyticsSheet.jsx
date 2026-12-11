@@ -18,6 +18,7 @@ import {
   Legend,
 } from "recharts";
 import { FileText, GraduationCap, Sparkles, AlertTriangle, Target } from "lucide-react";
+import { SampleBadge } from "@/components/SampleMark";
 import { StudentAvatar } from "@/components/StudentAvatar";
 import { startOfWeek, addDays, format } from "date-fns";
 import { jsPDF } from "jspdf";
@@ -359,9 +360,12 @@ export const StudentAnalyticsSheet = ({ open, onOpenChange, student }) => {
           <div className="flex items-center gap-3">
             <StudentAvatar name={student.name} id={student.id} size="lg" className="ring-2 ring-white" />
             <div>
-              <SheetTitle style={{ fontFamily: "Outfit" }} className="text-xl">
-                {student.name}
-              </SheetTitle>
+              <div className="flex items-center gap-2 flex-wrap">
+                <SheetTitle style={{ fontFamily: "Outfit" }} className="text-xl">
+                  {student.name}
+                </SheetTitle>
+                <SampleBadge />
+              </div>
               <SheetDescription className="mt-0.5">Weekly analytics</SheetDescription>
               <div className="flex items-center gap-2 mt-0.5 text-sm text-slate-600">
                 {student.grade ? (

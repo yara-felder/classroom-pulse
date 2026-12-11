@@ -9,6 +9,7 @@ import { EditStudentDialog } from "@/components/dialogs/EditStudentDialog";
 import { StudentAnalyticsSheet } from "@/components/StudentAnalyticsSheet";
 import { StudentProfileSheet } from "@/components/StudentProfileSheet";
 import { StudentAvatar } from "@/components/StudentAvatar";
+import { SampleBadge } from "@/components/SampleMark";
 import {
   assignedCaseloadStudents,
   decorateCaseloadStudent,
@@ -123,7 +124,10 @@ export const CaseManagerRoster = () => {
                   <div className="flex items-start gap-3">
                     <StudentAvatar name={student.name} id={student.id} size="lg" />
                     <div className="min-w-0">
-                      <h3 className="text-[15px] font-bold text-slate-900 truncate" style={OUTFIT}>{student.name}</h3>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <h3 className="text-[15px] font-bold text-slate-900 truncate" style={OUTFIT}>{student.name}</h3>
+                        <SampleBadge />
+                      </div>
                       {student.grade ? (
                         <p className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
                           <GraduationCap className="w-3.5 h-3.5" /> {student.grade}
@@ -216,6 +220,7 @@ export const CaseManagerRoster = () => {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-[15px] font-bold text-slate-900 truncate" style={OUTFIT}>{student.name}</h3>
+                        <SampleBadge />
                         {student.iep && <Badge className="bg-indigo-100 text-indigo-700 border-indigo-200 text-[10px] font-bold">IEP</Badge>}
                         {student.plan504 && (
                           <Badge className="bg-teal-100 text-teal-700 border-teal-200 text-[10px] font-bold">

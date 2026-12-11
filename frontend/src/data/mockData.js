@@ -41,6 +41,7 @@ export const SUPPORT_TAGS = [
   }),
 ];
 
+// Sample classroom for the demo account only. Live schools load their own students.
 export const INITIAL_STUDENTS = [
   {
     id: "std-1",
