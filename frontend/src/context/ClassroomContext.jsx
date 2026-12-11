@@ -808,6 +808,43 @@ export const ClassroomProvider = ({ children }) => {
     });
   };
 
+  const updateIepGoal = (studentId, goalId, patch) => {
+    const student = studentsRef.current.find((item) => item.id === studentId);
+    if (!canArchiveGoal(student)) return;
+    setIepGoalsByStudent((prev) => {
+      const next = {
+        ...prev,
+        [studentId]: (prev[studentId] || []).map((goal) => {
+          if (goal.id !== goalId || goal.archived) return goal;
+          const frequency = patch.measure === "frequency";
+          const updated = {
+            ...goal,
+            description: String(patch.description ?? goal.description).trim(),
+            domain: patch.domain ?? goal.domain,
+            baseline: frequency
+              ? Math.max(0, Math.round(Number(patch.baseline) || 0))
+              : Math.max(0, Math.min(100, Math.round(Number(patch.baseline) || 0))),
+            targetPercent: frequency
+              ? goal.targetPercent
+              : Math.max(0, Math.min(100, Math.round(Number(patch.targetPercent) || 0))),
+            targetDate: patch.targetDate || null,
+            reviewDate: patch.reviewDate || "",
+            accommodations: Array.isArray(patch.accommodations) ? patch.accommodations : goal.accommodations,
+            measure: frequency ? "frequency" : "accuracy",
+            targetCount:
+              frequency && patch.targetCount !== "" && patch.targetCount != null
+                ? Math.max(0, Math.round(Number(patch.targetCount) || 0))
+                : null,
+          };
+          if (persistLive) upsertIepGoal(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
+          return updated;
+        }),
+      };
+      iepGoalsRef.current = next;
+      return next;
+    });
+  };
+
   const setIepMastery = (studentId, goalId, mastery) => {
     setIepGoalsByStudent((prev) => ({
       ...prev,
@@ -1142,6 +1179,43 @@ export const ClassroomProvider = ({ children }) => {
     });
   };
 
+  const updateSkill = (studentId, skillId, patch) => {
+    const student = studentsRef.current.find((item) => item.id === studentId);
+    if (!canArchiveGoal(student)) return;
+    setSkillsByStudent((prev) => {
+      const next = {
+        ...prev,
+        [studentId]: (prev[studentId] || []).map((skill) => {
+          if (skill.id !== skillId || skill.archived) return skill;
+          const frequency = patch.measure === "frequency";
+          const updated = {
+            ...skill,
+            name: String(patch.name ?? skill.name).trim(),
+            measure: frequency ? "frequency" : "accuracy",
+            baseline: frequency
+              ? Math.max(0, Math.round(Number(patch.baseline) || 0))
+              : Math.max(0, Math.min(100, Math.round(Number(patch.baseline) || 0))),
+            targetPercent: frequency
+              ? 0
+              : Math.max(0, Math.min(100, Math.round(Number(patch.targetPercent) || 0))),
+            targetCount:
+              frequency && patch.targetCount !== "" && patch.targetCount != null
+                ? Math.max(0, Math.round(Number(patch.targetCount) || 0))
+                : null,
+            targetDate: patch.targetDate || null,
+            domain: patch.domain || "",
+            reviewDate: patch.reviewDate || "",
+            accommodations: Array.isArray(patch.accommodations) ? patch.accommodations : skill.accommodations,
+          };
+          if (persistLive) upsertSkill(updated, studentId, ownerFor(studentId, updated)).catch(catchPersist);
+          return updated;
+        }),
+      };
+      skillsRef.current = next;
+      return next;
+    });
+  };
+
   const addSkill = (studentId, name, options = {}) => {
     setSkillsByStudent((prev) => {
       const next = { ...prev };
@@ -1313,9 +1387,11 @@ export const ClassroomProvider = ({ children }) => {
     logTrial,
     logSkillCount,
     setSkillTarget,
+    updateSkill,
     setSkillMastery,
     setIepMastery,
     setIepCountPlan,
+    updateIepGoal,
     addSkill,
     deleteSkill,
     deleteIepGoal,

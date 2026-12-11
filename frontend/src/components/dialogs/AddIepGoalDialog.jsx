@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Plus, Target, Check } from "lucide-react";
 import {
   Dialog,
@@ -93,8 +93,8 @@ export const objectiveWording = (text, { name = "The student", frequency = false
   };
 };
 
-export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP" }) => {
-  const { addIepGoal } = useClassroom();
+export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP", goal = null }) => {
+  const { addIepGoal, updateIepGoal } = useClassroom();
   const [description, setDescription] = useState("");
   const [domain, setDomain] = useState(DOMAINS[1]);
   const [baseline, setBaseline] = useState(20);
@@ -125,13 +125,36 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
     setAccommodations((prev) => (prev.includes(a) ? prev.filter((x) => x !== a) : [...prev, a]));
   };
 
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open && !wasOpen.current) {
+      if (goal) {
+        const frequency = goal.measure === "frequency";
+        setDescription(goal.description || "");
+        setDomain(goal.domain || DOMAINS[1]);
+        setBaseline(goal.baseline ?? 20);
+        setTargetPercent(goal.targetPercent ?? 80);
+        setTargetDate(goal.targetDate || isoIn(60));
+        setReviewDate(goal.reviewDate || isoIn(30));
+        setAccommodations(goal.accommodations || []);
+        setMeasure(frequency ? "frequency" : "accuracy");
+        setTargetCount(goal.targetCount ?? "");
+        setCountBaseline(frequency ? (goal.baseline ?? 0) : "");
+        setObjectiveNote("");
+      } else {
+        reset();
+      }
+    }
+    wasOpen.current = open;
+  }, [open, goal]);
+
   const handleSave = () => {
     if (!description.trim()) {
       toast.error("Enter a goal description.");
       return;
     }
     const frequency = measure === "frequency";
-    addIepGoal(student.id, {
+    const payload = {
       description: description.trim(),
       domain,
       baseline: frequency ? Math.max(0, Math.round(Number(countBaseline) || 0)) : Number(baseline) || 0,
@@ -139,12 +162,16 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
       targetDate,
       reviewDate,
       accommodations,
-      planType,
       measure: frequency ? "frequency" : "accuracy",
-      count: 0,
       targetCount: frequency && targetCount !== "" ? Number(targetCount) : null,
-    });
-    toast.success(`${planType} goal added`, { description: student.name });
+    };
+    if (goal?.id) {
+      updateIepGoal(student.id, goal.id, payload);
+      toast.success(`${planType} goal updated`, { description: student.name });
+    } else {
+      addIepGoal(student.id, { ...payload, planType, count: 0 });
+      toast.success(`${planType} goal added`, { description: student.name });
+    }
     reset();
     onOpenChange(false);
   };
@@ -178,7 +205,7 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
             <span className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center">
               <Target className="w-4 h-4 text-indigo-700" />
             </span>
-            Add {planType} Goal · {student.name}
+            {goal ? "Edit" : "Add"} {planType} Goal · {student.name}
           </DialogTitle>
           <DialogDescription data-testid="iep-goal-intro">
             This stays on the student profile with its own log. Accuracy marks each try. Count tallies how often it happens today, and that tally is not a percent.
@@ -418,8 +445,8 @@ export const AddIepGoalDialog = ({ open, onOpenChange, student, planType = "IEP"
             onClick={handleSave}
             className="w-full sm:flex-1 bg-indigo-500 hover:bg-indigo-600 text-white font-semibold shadow-sm"
           >
-            <Plus className="w-4 h-4 mr-1.5" strokeWidth={2.6} />
-            Add {planType} Goal
+            {goal ? null : <Plus className="w-4 h-4 mr-1.5" strokeWidth={2.6} />}
+            {goal ? "Save" : `Add ${planType} Goal`}
           </Button>
         </DialogFooter>
       </DialogContent>

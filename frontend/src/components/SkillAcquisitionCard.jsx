@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
+  Pencil,
   Plus,
   Target,
   CheckCircle2,
@@ -12,7 +13,7 @@ import { format } from "date-fns";
 import confetti from "canvas-confetti";
 import { generateGoalReportPDF } from "@/lib/goalReportPdf";
 import { PdfReportButton, chartElFor } from "@/components/goals/PdfReportButton";
-import { skillSummaryLines, pdfFilename } from "@/lib/goalSummaries";
+import { countAimLine, skillSummaryLines, pdfFilename } from "@/lib/goalSummaries";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -172,7 +173,7 @@ const BaselineTargetDialog = ({ open, onOpenChange, skill, studentId }) => {
   );
 };
 
-const SkillRow = ({ skill, studentId, student, onMastery }) => {
+const SkillRow = ({ skill, studentId, student, onMastery, onEdit }) => {
   const { logTrial, logSkillCount, setSkillMastery, setSkillTarget, setSkillArchived, canArchiveGoal, logs, can } = useClassroom();
   const [targetOpen, setTargetOpen] = useState(false);
   const [countTarget, setCountTarget] = useState(skill.targetCount ?? "");
@@ -255,12 +256,28 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
             >
               {skill.name}
             </h4>
+            {frequency && countAimLine(skill) ? (
+              <p className="text-xs text-slate-600 mt-1" data-testid={`skill-count-objective-${skill.id}`}>
+                {countAimLine(skill)}
+              </p>
+            ) : null}
             <span className="text-[11px] text-slate-500 font-medium">
               {frequency ? `Today: ${Math.max(0, Math.round(Number(skill.count) || 0))}` : `Last trial: ${lastPrompt || "—"}`}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {canArchiveGoal(student) && (
+            <button
+              type="button"
+              data-testid={`edit-skill-${skill.id}`}
+              onClick={() => onEdit(skill)}
+              className="inline-flex items-center gap-1 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg px-2 py-1.5 shadow-sm"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit
+            </button>
+          )}
           {canArchiveGoal(student) && (
             <ArchiveGoalButton
               label={skill.name}
@@ -409,13 +426,14 @@ const SkillRow = ({ skill, studentId, student, onMastery }) => {
 };
 
 export const SkillAcquisitionCard = ({ studentId }) => {
-  const { skillsByStudent, addSkill, students, can, setSkillArchived, deleteSkill, canArchiveGoal, canDeleteGoal } = useClassroom();
+  const { skillsByStudent, addSkill, updateSkill, students, can, setSkillArchived, deleteSkill, canArchiveGoal, canDeleteGoal } = useClassroom();
   const skills = skillsByStudent[studentId] || [];
   const active = skills.filter((skill) => !isArchivedGoal(skill));
   const archived = skills.filter((skill) => isArchivedGoal(skill));
   const student = students.find((s) => s.id === studentId);
   const [view, setView] = useState("active");
   const [addOpen, setAddOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
   const [measure, setMeasure] = useState("accuracy");
   const [targetCount, setTargetCount] = useState("");
@@ -429,6 +447,7 @@ export const SkillAcquisitionCard = ({ studentId }) => {
   const [objectiveNote, setObjectiveNote] = useState("");
 
   const resetAddForm = () => {
+    setEditing(null);
     setName("");
     setMeasure("accuracy");
     setTargetCount("");
@@ -442,13 +461,31 @@ export const SkillAcquisitionCard = ({ studentId }) => {
     setObjectiveNote("");
   };
 
+  const openEdit = (skill) => {
+    const frequency = isFrequencyGoal(skill);
+    setEditing(skill);
+    setName(skill.name || "");
+    setMeasure(frequency ? "frequency" : "accuracy");
+    setTargetCount(skill.targetCount ?? "");
+    setCountBaseline(frequency ? (skill.baseline ?? 0) : "");
+    setBaseline(skill.baseline ?? 20);
+    setTargetPercent(skill.targetPercent ?? 80);
+    setTargetDate(skill.targetDate || isoIn(60));
+    setReviewDate(skill.reviewDate || "");
+    setDomain(skill.domain || "");
+    setAccommodations(skill.accommodations || []);
+    setObjectiveNote("");
+    setAddOpen(true);
+  };
+
   const handleAdd = () => {
     if (!name.trim()) {
       toast.error("Enter a skill.");
       return;
     }
     const frequency = measure === "frequency";
-    addSkill(studentId, name.trim(), {
+    const payload = {
+      name: name.trim(),
       measure,
       baseline: frequency ? countBaseline : baseline,
       targetPercent: frequency ? 0 : targetPercent,
@@ -457,8 +494,14 @@ export const SkillAcquisitionCard = ({ studentId }) => {
       domain,
       reviewDate,
       accommodations,
-    });
-    toast.success(`Skill goal added — ${name.trim()}`);
+    };
+    if (editing) {
+      updateSkill(studentId, editing.id, payload);
+      toast.success(`Skill goal updated — ${name.trim()}`);
+    } else {
+      addSkill(studentId, name.trim(), payload);
+      toast.success(`Skill goal added — ${name.trim()}`);
+    }
     resetAddForm();
     setAddOpen(false);
   };
@@ -509,7 +552,10 @@ export const SkillAcquisitionCard = ({ studentId }) => {
         {can("edit_goals") && (
         <button
           data-testid="add-new-skill-btn"
-          onClick={() => setAddOpen(true)}
+          onClick={() => {
+            resetAddForm();
+            setAddOpen(true);
+          }}
           className="inline-flex items-center gap-1.5 text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-xl px-3 py-2 transition-colors shadow-sm active:scale-95"
         >
           <Plus className="w-4 h-4" strokeWidth={2.6} />
@@ -537,6 +583,7 @@ export const SkillAcquisitionCard = ({ studentId }) => {
             studentId={studentId}
             student={student}
             onMastery={handleMastery}
+            onEdit={openEdit}
           />
         ))}
         {view === "archived" && archived.map((skill) => (
@@ -572,7 +619,7 @@ export const SkillAcquisitionCard = ({ studentId }) => {
               <span className="w-8 h-8 rounded-lg bg-teal-100 flex items-center justify-center shrink-0">
                 <Target className="w-4 h-4 text-teal-700" />
               </span>
-              Add a skill{student?.name ? ` · ${student.name}` : ""}
+              {editing ? "Edit" : "Add"} a skill{student?.name ? ` · ${student.name}` : ""}
             </DialogTitle>
             <DialogDescription data-testid="add-skill-description">
               This shows on the student profile. Accuracy marks each try. Count tallies how often it happens today, and that tally is not a percent.
@@ -787,7 +834,7 @@ export const SkillAcquisitionCard = ({ studentId }) => {
               onClick={handleAdd}
               className="bg-teal-600 hover:bg-teal-700 text-white"
             >
-              Add skill
+              {editing ? "Save" : "Add skill"}
             </Button>
           </DialogFooter>
         </DialogContent>

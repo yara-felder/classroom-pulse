@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import {
+  Pencil,
   Plus,
   Target,
   CheckCircle2,
@@ -32,7 +33,7 @@ import { DEFAULT_MASTERY } from "@/components/goals/mastery";
 import { dayWord } from "@/components/goals/MasteryCriteria";
 import { generateGoalReportPDF } from "@/lib/goalReportPdf";
 import { PdfReportButton, chartElFor } from "@/components/goals/PdfReportButton";
-import { iepSummaryLines, pdfFilename, deriveIepStatus } from "@/lib/goalSummaries";
+import { countAimLine, iepSummaryLines, pdfFilename, deriveIepStatus } from "@/lib/goalSummaries";
 
 const shortDate = (iso) => (iso ? format(new Date(iso), "MMM d, yyyy") : "—");
 
@@ -66,6 +67,7 @@ const deriveGoalStatus = deriveIepStatus;
 const IepGoalCard = ({ studentId, student, goal }) => {
   const { logIepTrial, logIepCount, setIepMastery, setIepArchived, setIepCountPlan, canArchiveGoal, can, logs } = useClassroom();
   const [planOpen, setPlanOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const [countBaseline, setCountBaseline] = useState(goal.baseline ?? 0);
   const [countTarget, setCountTarget] = useState(goal.targetCount ?? "");
   const frequency = isFrequencyGoal(goal);
@@ -126,12 +128,28 @@ const IepGoalCard = ({ studentId, student, goal }) => {
             >
               {goal.description}
             </h4>
+            {frequency && countAimLine(goal) ? (
+              <p className="text-xs text-slate-600 mt-1" data-testid={`iep-goal-count-objective-${goal.id}`}>
+                {countAimLine(goal)}
+              </p>
+            ) : null}
             <span className="text-[11px] text-slate-500 font-medium">
               {frequency ? `Today: ${Math.max(0, Math.round(Number(goal.count) || 0))}` : `Last trial: ${lastPrompt || "—"}`}
             </span>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {canArchiveGoal(student) && (
+            <button
+              type="button"
+              data-testid={`edit-iep-goal-${goal.id}`}
+              onClick={() => setEditOpen(true)}
+              className="inline-flex items-center gap-1 text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-lg px-2 py-1.5 shadow-sm"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              Edit
+            </button>
+          )}
           {canArchiveGoal(student) && (
             <ArchiveGoalButton
               label={goal.description}
@@ -276,6 +294,13 @@ const IepGoalCard = ({ studentId, student, goal }) => {
         }}
       />
       )}
+      <AddIepGoalDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        student={student}
+        planType={goal.planType || "IEP"}
+        goal={goal}
+      />
     </div>
   );
 };

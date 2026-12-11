@@ -85,9 +85,23 @@ const skillContextLines = (skill) => [
   (skill.accommodations || []).length ? `Accommodations: ${skill.accommodations.join(", ")}` : null,
 ];
 
+const statesCount = (text) => /\btimes?\b/i.test(text) || /\ba day\b/i.test(text) || /\bper day\b/i.test(text);
+
+export const countAimLine = (item) => {
+  const written = (item?.description || item?.name || "").trim();
+  if (statesCount(written)) return "";
+  const target = item?.targetCount == null || item?.targetCount === ""
+    ? null
+    : Math.max(0, Math.round(Number(item.targetCount) || 0));
+  return target ? `At least ${target} times a day.` : "Count each time this happens today.";
+};
+
 const frequencySkillLines = (skill) => {
   const today = Math.max(0, Math.round(Number(skill.count) || 0));
+  const aim = countAimLine(skill);
   return [
+    skill.name ? `Objective: ${skill.name}` : null,
+    aim || null,
     ...skillContextLines(skill),
     `Today: ${today} ${today === 1 ? "time" : "times"}`,
     `Baseline: ${Math.max(0, Math.round(Number(skill.baseline) || 0))} a day`,
@@ -113,7 +127,10 @@ export const skillSummaryLines = (skill) => {
 
 const frequencySummaryLines = (goal) => {
   const today = Math.max(0, Math.round(Number(goal.count) || 0));
+  const aim = countAimLine(goal);
   return [
+    goal.description ? `Objective: ${goal.description}` : null,
+    aim || null,
     `Plan: ${goal.planType || "IEP"}   ·   Domain: ${goal.domain || "—"}`,
     goal.reviewDate ? `Review: ${longDate(goal.reviewDate)}` : null,
     (goal.accommodations || []).length ? `Accommodations: ${goal.accommodations.join(", ")}` : null,
